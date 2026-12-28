@@ -1,3 +1,4 @@
+import {masterRouter} from "./routes/master.js";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -30,6 +31,7 @@ export function createApp(deps: AppDependencies = {}) {
       : new PrismaAutofillDataProvider());
 
   app.use(helmet());
+  app.use((_req,res,next)=>{res.set("Cache-Control","no-store");next();});
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -52,6 +54,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(config.apiV1Prefix, createAuthRouter());
   app.use(config.apiV1Prefix, createAutofillRouter(autofillProvider));
   app.use(config.apiV1Prefix, createCompaniesRouter());
+  app.use(config.apiV1Prefix, masterRouter());
   app.use(config.apiV1Prefix, createDocumentsRouter());
   app.use(config.apiV1Prefix, createReviewRouter());
 

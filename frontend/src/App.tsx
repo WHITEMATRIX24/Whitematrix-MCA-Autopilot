@@ -1,3 +1,4 @@
+import {Master} from "./pages/Master.js";
 import { motion } from "motion/react";
 import { Circle, Eye, EyeOff, Chrome, Github, ShieldCheck } from "lucide-react";
 import { useRef, useCallback, useEffect, useState } from "react";
@@ -88,7 +89,7 @@ export default function App() {
 
   const [companies, setCompanies] = useState<CompanyRecord[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
-  const [targetForm,setTargetForm] = useState("DIR-12");
+  const [targetForm,setTargetForm] = useState("AOC-4");
   const [financialYear,setFinancialYear] = useState("");
   const profile = getFormMapping(targetForm);
   const activeTarget = useRef({company:"",form:"",year:""});
@@ -713,7 +714,7 @@ export default function App() {
               </details>
             </section>
           )}
-          {activeScreen === "dashboard" && <details className="ledger directory p-5 mt-5">
+          {!IS_OFFICE_MODE && activeScreen === "dashboard" && <details className="ledger directory p-5 mt-5">
             <summary>MCA and LLP form directory</summary>
             {(["company","llp"] as const).map(entity=><section key={entity} className="mt-4">
               <h2>{entity==="company"?"Company forms":"LLP forms"}</h2>
@@ -782,6 +783,7 @@ export default function App() {
             />
           )}
 
+          {activeScreen==="master" && (liveToken && selectedCompanyId && officeSession ? <Master key={selectedCompanyId} company={selectedCompanyId} token={liveToken} role={officeSession.role} select={year=>{setFields([]);setFinancialYear(year);navigate("documents")}}/> : <p>Select or add a company under Upload documents.</p>)}
           {activeScreen === "facts" && (
             <CompanyFactsPage
               facts={companyFacts}

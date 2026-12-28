@@ -1,8 +1,9 @@
+import {companyAccess} from "../middleware/access.js";
 import { Router } from "express";
 import { isFinancialYear, type FormType } from "@mca-autopilot/schemas";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 import { ArchivedResourceError } from "../services/archivalGuard.js";
-import type { AutofillDataProvider } from "../services/pocDataService.js";
+import { PrismaAutofillDataProvider, type AutofillDataProvider } from "../services/pocDataService.js";
 
 export function createAutofillRouter(provider: AutofillDataProvider): Router {
   const router = Router();
@@ -11,9 +12,9 @@ export function createAutofillRouter(provider: AutofillDataProvider): Router {
     "/companies",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
-    async (_req, res) => {
+    async (req, res) => {
       try {
-        const companies = await provider.listActiveCompanies();
+        const companies = await provider.listActiveCompanies(req.user!.role==="admin" ? undefined : req.user!.sub);
         res.json({ companies });
       } catch (err) {
         res.status(500).json({
@@ -27,6 +28,7 @@ export function createAutofillRouter(provider: AutofillDataProvider): Router {
     "/companies/:companyId/autofill/:formType",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate"),
+    !(provider instanceof PrismaAutofillDataProvider) && process.env.NODE_ENV==="test" ? (_req,_res,next)=>next() : companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);

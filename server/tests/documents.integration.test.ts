@@ -10,6 +10,7 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")("reconciles simultaneous uploads an
   const app = createApp({autofillProvider:new PrismaAutofillDataProvider()});
   const user = await prisma.user.create({data:{email:randomUUID()+"@example.test",fullName:"Test CA",hashedPassword:"unused"}});
   const company = await prisma.company.create({data:{name:"Test Private Limited",cin:"U72900MH2020PTC000001"}});
+  await prisma.companyAccess.create({data:{userId:user.id,companyId:company.id}});
   const auth = "Bearer "+signJwt({sub:user.id,email:user.email,role:"ca_associate"});
   const base = "/api/v1/companies/"+company.id;
   async function upload(value:string,formType="AOC-4",content?:string, year="2025-26") {
@@ -43,7 +44,7 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")("reconciles simultaneous uploads an
     "Director Name,Sample Name","Designation,Additional Director",
     "Date of Appointment,20/07/2025","Director Email,example@example.test"
   ].join("\n"));
-  const dir = await get("/extraction-review");
+  const dir = await get("/extraction-review?formType=DIR-12");
   expect(dir.candidates).toHaveLength(8);
   for(const candidate of dir.candidates) {
     await request(app).post("/api/v1/filings/"+dir.filing.id+"/fields/"+candidate.fieldKey+"/review")
@@ -59,7 +60,7 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")("reconciles simultaneous uploads an
   expect(payload.validation.isValid).toBe(true);
   expect(payload.verifiedValues.din).toBe("00001234");
   expect(payload.verifiedValues.effectiveDate).toBe("2025-07-20");
-  expect((await get("/extraction-review")).filing.formType).toBe("DIR-12");
+  expect((await get("/extraction-review?formType=DIR-12")).filing.formType).toBe("DIR-12");
   expect(await prisma.filing.count({where:{companyId:company.id}})).toBe(2);
   const source=dir.candidates.find((c:any)=>c.fieldKey==="din");
   const path=base+"/documents/"+source.documentId;
@@ -68,13 +69,13 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")("reconciles simultaneous uploads an
   await request(app).delete(path).set("Authorization",auth).expect(404);
   await request(app).get(path+"/file").set("Authorization",auth).expect(404);
   expect((await get("/documents")).documents).toHaveLength(3);
-  expect((await get("/extraction-review")).candidates).toHaveLength(0);
+  expect((await get("/extraction-review?formType=DIR-12")).candidates).toHaveLength(0);
   expect((await get("/autofill/DIR-12")).verifiedValues).toEqual({});
   await request(app).post("/api/v1/filings/"+dir.filing.id+"/fields/din/review")
     .set("Authorization",auth).send({action:"approve",candidateId:source.id}).expect(400);
   expect(await prisma.auditLog.count({where:{resourceId:source.documentId,action:"document.archived"}})).toBe(1);
   await upload("1200","DIR-12","DIN,00009876");
-  const after=await get("/extraction-review");
+  const after=await get("/extraction-review?formType=DIR-12");
   expect(after.candidates).toHaveLength(1);
   expect(after.fields.find((f:any)=>f.fieldKey==="din").validationStatus).not.toBe("conflict");
   await upload("2024","AOC-4","Turnover,2024\nFinancial Year,2024-25","2024-25");

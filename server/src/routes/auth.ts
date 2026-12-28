@@ -89,7 +89,7 @@ export function createAuthRouter(): Router {
   });
   router.post("/auth/poc-token", (req, res) => {
     const config = loadConfig();
-    if (config.nodeEnv === "production" || process.env.REQUIRE_REAL_AUTH === "true") {
+    if (config.nodeEnv !== "test" || process.env.REQUIRE_REAL_AUTH === "true") {
       res.status(403).json({ error: "POC token endpoint is disabled when real authentication is required." }); return;
     }
     const requestedRole = (req.body?.role ?? "ca_associate") as UserRole;

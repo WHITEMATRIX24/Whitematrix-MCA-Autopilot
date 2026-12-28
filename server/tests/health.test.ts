@@ -13,7 +13,7 @@ describe("GET /api/v1/health", () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("ok");
     expect(res.body.database).toBe("ok");
-    expect(res.body.supportedForms).toEqual(["DIR-12", "AOC-4", "MGT-7", "MGT-7A"]);
+    expect(res.body.supportedForms).toEqual(["AOC-4"]);
   });
 
   it("returns 503 when database is unavailable", async () => {

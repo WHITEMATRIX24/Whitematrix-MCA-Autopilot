@@ -6,8 +6,8 @@ import type {
   VerifiedCompanyFact,
 } from "../types/workspace.js";
 
-const API_BASE = (import.meta.env.VITE_API_BASE ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
-export const IS_OFFICE_MODE = import.meta.env.VITE_REQUIRE_LOGIN === "true" || !/^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE);
+export const API_BASE = (import.meta.env.VITE_API_BASE ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
+export const IS_OFFICE_MODE = import.meta.env.MODE !== "test" || import.meta.env.VITE_REQUIRE_LOGIN === "true" || !/^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE);
 
 export async function fetchOfficeToken(email: string, password: string): Promise<{ accessToken: string; role: string }> {
   if (!API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Office sign-in requires an HTTPS API.");
@@ -170,7 +170,7 @@ export async function uploadCompanyDocument(
   companyId: string,
   file: File,
   docType: string,
-  formType = "DIR-12",
+  formType = "AOC-4",
   financialYear = "",
 ): Promise<{ documentId: string; jobId: string }> {
   const form = new FormData();
@@ -219,7 +219,7 @@ const SECTION_TO_CATEGORY: Record<string, ExtractionCategory> = {
 export async function fetchExtractionReview(
   token: string,
   companyId: string,
-  formType = "DIR-12",
+  formType = "AOC-4",
   financialYear = "",
 ): Promise<{ filingId: string | null; fields: ExtractionFieldItem[] }> {
   const res = await fetch(`${API_BASE}/companies/${companyId}/extraction-review?formType=${encodeURIComponent(formType)}&financialYear=${encodeURIComponent(financialYear)}`, {

@@ -81,7 +81,8 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
     const target = (job.payload ?? {}) as {formType?:string;formVersion?:string;financialYear?:string};
     const heading = ocrResult.pages[0]?.text.slice(0,1200) ?? "";
     const detected = heading.match(/\bForm\s+(?:No\.?\s*)?(AOC[- ]4|MGT[- ]7A?|DIR[- ]12)\b/i)?.[1].toUpperCase().replace(" ","-");
-    const mapping = getFormMapping(detected ?? target.formType ?? "DIR-12", detected && detected !== target.formType ? undefined : target.formVersion);
+    const mapping = getFormMapping(target.formType ?? "AOC-4",target.formVersion);
+    if (detected && detected !== mapping.formType) throw new Error("Document type conflicts with selected filing.");
     const {formType,formVersion} = mapping;
     if (mapping.financialYearRequired) {
       const start = heading.length ? ocrResult.pages[0]?.text.match(/\bFrom\s*\(DD\/MM\/YYYY\)\s*01\/04\/(\d{4})/i)?.[1] : undefined;

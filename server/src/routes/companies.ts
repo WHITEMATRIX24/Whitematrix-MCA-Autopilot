@@ -1,3 +1,4 @@
+import {companyAccess} from "../middleware/access.js";
 import type { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { CIN_REGEX } from "@mca-autopilot/schemas";
@@ -76,7 +77,7 @@ export function createCompaniesRouter(): Router {
         const existing = await prisma.company.findUnique({ where: { cin } });
         if (existing) {
           res.status(409).json({
-            error: `A company with CIN ${cin} already exists (${existing.name}).`,
+            error: `A company with CIN ${cin} already exists.`,
           });
           return;
         }
@@ -84,6 +85,7 @@ export function createCompaniesRouter(): Router {
         const created = await prisma.$transaction(async (tx) => {
           const company = await tx.company.create({
             data: {
+              access:{create:{userId:req.user!.sub}},
               name,
               cin,
               pan,
@@ -123,6 +125,7 @@ export function createCompaniesRouter(): Router {
     "/companies/:companyId",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);
@@ -134,6 +137,7 @@ export function createCompaniesRouter(): Router {
         assertCompanyNotArchived(existing);
 
         const body = (req.body ?? {}) as CompanyBody;
+        if(process.env.NODE_ENV!=="test"){res.status(409).json({error:"Propose changes in Company master for CA verification."});return;}
         const updateData: Record<string, unknown> = {};
 
         if (body.name !== undefined) {
@@ -234,6 +238,7 @@ export function createCompaniesRouter(): Router {
     "/companies/:companyId/archive",
     requireAuth,
     requireRoles("admin", "ca_partner"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);

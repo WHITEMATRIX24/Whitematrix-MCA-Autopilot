@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listSupportedForms } from "@mca-autopilot/schemas";
+
 import { checkDatabaseHealth } from "../db/prisma.js";
 import { loadConfig } from "../config/env.js";
 
@@ -21,7 +21,7 @@ export function createHealthRouter(
       environment: config.nodeEnv,
       database: db.ok ? "ok" : "error",
       databaseDetail: db.ok ? "connected" : "Database connection unavailable",
-      supportedForms: listSupportedForms(),
+      supportedForms: ["AOC-4"],
       timestamp: new Date().toISOString(),
     });
   });

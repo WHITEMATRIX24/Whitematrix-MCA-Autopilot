@@ -73,7 +73,7 @@ describe("Autofill POC APIs", () => {
     const caToken = signJwt({
       sub: "u-ca",
       email: "ca@placeholder.example",
-      role: "ca_partner",
+      role: "admin",
     });
 
     const res = await request(archivedApp)

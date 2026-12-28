@@ -1,3 +1,4 @@
+import {companyAccess} from "../middleware/access.js";
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { getFormMapping, isFinancialYear, validateFormPayload } from "@mca-autopilot/schemas";
@@ -12,10 +13,11 @@ export function createReviewRouter(): Router {
     "/companies/:companyId/extraction-review",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);
-        const {formType,formVersion} = getFormMapping(String(req.query.formType ?? "DIR-12"),req.query.formVersion?.toString());
+        const {formType,formVersion} = getFormMapping(String(req.query.formType ?? "AOC-4"),req.query.formVersion?.toString());
         const year = String(req.query.financialYear ?? "").trim();
         if (year && !isFinancialYear(year)) { res.status(400).json({error:"Invalid financial year."}); return; }
         const filing = await prisma.filing.findFirst({
@@ -72,6 +74,7 @@ export function createReviewRouter(): Router {
     "/filings/:filingId/fields/:fieldKey/review",
     requireAuth,
     requireRoles("ca_partner", "ca_associate"),
+    companyAccess,
     async (req, res) => {
       try {
         const filingId = String(req.params.filingId);
@@ -192,7 +195,7 @@ export function createReviewRouter(): Router {
               resourceType: "filing_field",
               resourceId: savedField.id,
               ipAddress: req.ip,
-              details: { filingId, fieldKey, verifiedValue: nextValue },
+              details: { filingId, fieldKey },
             },
             tx,
           );
@@ -213,6 +216,7 @@ export function createReviewRouter(): Router {
     "/filings/:filingId/fields/:fieldKey/promote",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate"),
+    companyAccess,
     async (req, res) => {
       try {
         const filingId = String(req.params.filingId);
@@ -331,6 +335,7 @@ export function createReviewRouter(): Router {
     "/companies/:companyId/facts",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);

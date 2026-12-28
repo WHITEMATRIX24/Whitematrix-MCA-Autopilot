@@ -384,3 +384,9 @@
 @theme { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; --color-brand-gray: #181c20; }
 .aurora-auth { @apply font-sans antialiased text-white; background:#000; color-scheme:dark; }
 .aurora-auth video { filter: grayscale(1); }
+
+.workspace .master :is(input,button){padding:9px 12px;border:1px solid var(--edge);border-radius:9px;background:var(--paper);color:var(--ink);margin:4px 5px 4px 0}
+.workspace .master :is(button:hover,button[aria-pressed=true]){background:var(--ink);color:var(--paper)}
+.master button,.master label{text-transform:capitalize;font-size:14px}
+.master button:disabled{opacity:.5}
+.master p {overflow-wrap:anywhere}

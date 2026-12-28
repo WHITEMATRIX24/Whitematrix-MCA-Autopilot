@@ -37,7 +37,7 @@ export interface AutofillPayloadResponse {
 }
 
 export interface AutofillDataProvider {
-  listActiveCompanies(): Promise<CompanySummary[]>;
+  listActiveCompanies(userId?:string): Promise<CompanySummary[]>;
   getCompanyAutofillData(
     companyId: string,
     formType: FormType,
@@ -46,9 +46,9 @@ export interface AutofillDataProvider {
 }
 
 export class PrismaAutofillDataProvider implements AutofillDataProvider {
-  async listActiveCompanies(): Promise<CompanySummary[]> {
+  async listActiveCompanies(userId?:string): Promise<CompanySummary[]> {
     return prisma.company.findMany({
-      where: { archivedAt: null },
+      where: { archivedAt: null, ...(userId ? {access:{some:{userId}}} : {}) },
       select: {
         id: true,
         name: true,
@@ -158,7 +158,7 @@ export class SyntheticPocDataProvider implements AutofillDataProvider {
     },
   ];
 
-  async listActiveCompanies(): Promise<CompanySummary[]> {
+  async listActiveCompanies(userId?:string): Promise<CompanySummary[]> {
     return this.companies.filter((c) => c.archivedAt === null);
   }
 

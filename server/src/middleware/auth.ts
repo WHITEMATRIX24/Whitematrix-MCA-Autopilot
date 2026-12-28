@@ -86,7 +86,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   const token = authHeader.slice("Bearer ".length).trim();
   try {
     const claims = verifyJwt(token);
-    if (loadConfig().nodeEnv === "production" || process.env.REQUIRE_REAL_AUTH === "true") {
+    if (loadConfig().nodeEnv !== "test" || process.env.REQUIRE_REAL_AUTH === "true") {
       const user = await prisma.user.findUnique({ where: { id: claims.sub }, select: { id: true, email: true, role: true, isActive: true } });
       if (!user || !user.isActive || user.role !== claims.role || user.email !== claims.email) {
         res.status(401).json({ error: "Session no longer valid. Sign in again." }); return;

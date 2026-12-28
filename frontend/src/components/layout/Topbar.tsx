@@ -57,7 +57,7 @@ export function Topbar({
     </div>}
     {dataMode==="live" && <label className="filing"><span>Filing</span>
       <select aria-label="Target filing" value={filing} onChange={e=>changeFiling(e.target.value)}>
-        {listFormProfiles().map(p=><option key={p.formType} value={p.formType}>{p.formType}{p.status==="placeholder"?" · Draft":""}</option>)}
+        {listFormProfiles().filter(p=>!officeRole || p.formType==="AOC-4").map(p=><option key={p.formType} value={p.formType}>{p.formType}{p.status==="placeholder"?" · Draft":""}</option>)}
       </select></label>}
     <div className="ml-auto flex items-center gap-4">
       {dataMode==="demo"?<span className="demo-tag">Demo<span className="hidden sm:inline"> Mode • Synthetic Data</span></span>:

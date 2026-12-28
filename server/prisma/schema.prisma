@@ -32,20 +32,23 @@ enum JobStatus {
 }
 
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  email          String   @unique @db.VarChar(255)
-  fullName       String   @map("full_name") @db.VarChar(255)
-  hashedPassword String   @map("hashed_password") @db.VarChar(255)
-  role           UserRole @default(ca_associate)
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+  access         CompanyAccess[]
+  proposed       MasterVersion[] @relation("Proposer")
+  checked        MasterVersion[] @relation("Verifier")
+  id             String          @id @default(uuid()) @db.Uuid
+  email          String          @unique @db.VarChar(255)
+  fullName       String          @map("full_name") @db.VarChar(255)
+  hashedPassword String          @map("hashed_password") @db.VarChar(255)
+  role           UserRole        @default(ca_associate)
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz()
 
   auditLogs         AuditLog[]
-  uploadedDocs      Document[]     @relation("DocumentUploader")
-  archivedDocs      Document[]     @relation("DocumentArchiver")
-  archivedCompanies Company[]      @relation("CompanyArchiver")
-  archivedFilings   Filing[]       @relation("FilingArchiver")
+  uploadedDocs      Document[]    @relation("DocumentUploader")
+  archivedDocs      Document[]    @relation("DocumentArchiver")
+  archivedCompanies Company[]     @relation("CompanyArchiver")
+  archivedFilings   Filing[]      @relation("FilingArchiver")
   reviewedFields    FilingField[]
   verifiedFacts     CompanyFact[]
 
@@ -73,18 +76,21 @@ model AuditLog {
 }
 
 model Company {
-  id                String    @id @default(uuid()) @db.Uuid
-  name              String    @db.VarChar(255)
-  cin               String    @unique @db.VarChar(21)
-  pan               String?   @db.VarChar(10)
-  companyType       String    @default("Private Limited") @map("company_type") @db.VarChar(64)
-  incorporationDate DateTime? @map("incorporation_date") @db.Date
-  financialYearEnd  String    @default("03-31") @map("financial_year_end") @db.VarChar(16)
-  registeredAddress String?   @map("registered_address") @db.Text
-  archivedAt        DateTime? @map("archived_at") @db.Timestamptz()
-  archivedById      String?   @map("archived_by_id") @db.Uuid
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  access            CompanyAccess[]
+  years             FinancialYear[]
+  master            MasterVersion[]
+  id                String          @id @default(uuid()) @db.Uuid
+  name              String          @db.VarChar(255)
+  cin               String          @unique @db.VarChar(21)
+  pan               String?         @db.VarChar(10)
+  companyType       String          @default("Private Limited") @map("company_type") @db.VarChar(64)
+  incorporationDate DateTime?       @map("incorporation_date") @db.Date
+  financialYearEnd  String          @default("03-31") @map("financial_year_end") @db.VarChar(16)
+  registeredAddress String?         @map("registered_address") @db.Text
+  archivedAt        DateTime?       @map("archived_at") @db.Timestamptz()
+  archivedById      String?         @map("archived_by_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz()
 
   archivedBy   User?           @relation("CompanyArchiver", fields: [archivedById], references: [id], onDelete: Restrict)
   documents    Document[]
@@ -98,25 +104,26 @@ model Company {
 }
 
 model Document {
-  id                       String     @id @default(uuid()) @db.Uuid
-  companyId                String     @map("company_id") @db.Uuid
-  uploadedById             String?    @map("uploaded_by_id") @db.Uuid
-  filename                 String     @db.VarChar(255)
-  mimeType                 String     @map("mime_type") @db.VarChar(128)
-  fileType                 String     @map("file_type") @db.VarChar(16)
-  docType                  String     @default("unclassified") @map("doc_type") @db.VarChar(64)
-  classificationConfidence Float?     @map("classification_confidence")
-  storageKey               String     @unique @map("storage_key") @db.VarChar(512)
-  sha256Checksum           String     @map("sha256_checksum") @db.VarChar(64)
-  fileSizeBytes            BigInt     @map("file_size_bytes")
-  pageCount                Int?       @map("page_count")
-  scanStatus               ScanStatus @default(pending) @map("scan_status")
-  scanDetails              Json?      @map("scan_details") @db.JsonB
-  processingStatus         String     @default("uploaded") @map("processing_status") @db.VarChar(32)
-  ocrMetadata              Json?      @map("ocr_metadata") @db.JsonB
-  archivedAt               DateTime?  @map("archived_at") @db.Timestamptz()
-  archivedById             String?    @map("archived_by_id") @db.Uuid
-  uploadedAt               DateTime   @default(now()) @map("uploaded_at") @db.Timestamptz()
+  evidence                 MasterVersion[]
+  id                       String          @id @default(uuid()) @db.Uuid
+  companyId                String          @map("company_id") @db.Uuid
+  uploadedById             String?         @map("uploaded_by_id") @db.Uuid
+  filename                 String          @db.VarChar(255)
+  mimeType                 String          @map("mime_type") @db.VarChar(128)
+  fileType                 String          @map("file_type") @db.VarChar(16)
+  docType                  String          @default("unclassified") @map("doc_type") @db.VarChar(64)
+  classificationConfidence Float?          @map("classification_confidence")
+  storageKey               String          @unique @map("storage_key") @db.VarChar(512)
+  sha256Checksum           String          @map("sha256_checksum") @db.VarChar(64)
+  fileSizeBytes            BigInt          @map("file_size_bytes")
+  pageCount                Int?            @map("page_count")
+  scanStatus               ScanStatus      @default(pending) @map("scan_status")
+  scanDetails              Json?           @map("scan_details") @db.JsonB
+  processingStatus         String          @default("uploaded") @map("processing_status") @db.VarChar(32)
+  ocrMetadata              Json?           @map("ocr_metadata") @db.JsonB
+  archivedAt               DateTime?       @map("archived_at") @db.Timestamptz()
+  archivedById             String?         @map("archived_by_id") @db.Uuid
+  uploadedAt               DateTime        @default(now()) @map("uploaded_at") @db.Timestamptz()
 
   company              Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
   uploadedBy           User?                 @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
@@ -194,8 +201,8 @@ model ExtractionCandidate {
   candidateStatus String   @default("pending") @map("candidate_status") @db.VarChar(32)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
-  filing          Filing       @relation(fields: [filingId, companyId], references: [id, companyId], onDelete: Restrict)
-  document        Document?    @relation(fields: [documentId, companyId], references: [id, companyId], onDelete: Restrict)
+  filing          Filing         @relation(fields: [filingId, companyId], references: [id, companyId], onDelete: Restrict)
+  document        Document?      @relation(fields: [documentId, companyId], references: [id, companyId], onDelete: Restrict)
   job             ProcessingJob? @relation(fields: [jobId, companyId], references: [id, companyId], onDelete: Restrict)
   selectedByField FilingField?
 
@@ -307,4 +314,67 @@ model ProcessingJob {
   @@index([leaseExpiresAt])
   @@index([companyId])
   @@map("processing_jobs")
+}
+
+model CompanyAccess {
+  companyId String  @db.Uuid
+  userId    String  @db.Uuid
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([companyId, userId])
+  @@index([userId])
+  @@map("company_access")
+}
+
+model FinancialYear {
+  companyId String   @db.Uuid
+  label     String   @db.VarChar(7)
+  start     DateTime @db.Date
+  end       DateTime @db.Date
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@id([companyId, label])
+  @@map("financial_years")
+}
+
+// Stable identity. Names and appointment details belong to dated, verified versions.
+model Party {
+  id           String          @id @default(uuid()) @db.Uuid
+  kind         String
+  identifier   String
+  appointments MasterVersion[]
+
+  @@unique([kind, identifier])
+  @@unique([id, kind])
+  @@map("parties")
+}
+
+model MasterVersion {
+  id            String    @id @default(uuid()) @db.Uuid
+  companyId     String    @db.Uuid
+  kind          String
+  partyId       String?   @db.Uuid
+  recordKey     String
+  version       Int
+  data          Json
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+  reason        String
+  documentId    String?   @db.Uuid
+  location      String?
+  proposedBy    String    @db.Uuid
+  proposedAt    DateTime  @default(now()) @db.Timestamptz()
+  verifiedBy    String?   @db.Uuid
+  verifiedAt    DateTime? @db.Timestamptz()
+  status        String    @default("pending")
+  proposer      User      @relation("Proposer", fields: [proposedBy], references: [id], onDelete: Restrict)
+  verifier      User?     @relation("Verifier", fields: [verifiedBy], references: [id], onDelete: Restrict)
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  party         Party?    @relation(fields: [partyId, kind], references: [id, kind], onDelete: Restrict)
+  document      Document? @relation(fields: [documentId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@unique([companyId, recordKey, version])
+  @@index([companyId, status])
+  @@map("master_versions")
 }

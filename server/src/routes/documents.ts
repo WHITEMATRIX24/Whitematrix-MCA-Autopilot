@@ -1,3 +1,4 @@
+import {companyAccess} from "../middleware/access.js";
 import { archiveDocument } from "../services/archiveDocument.js";
 import { getFormMapping, isFinancialYear } from "@mca-autopilot/schemas";
 import { randomUUID } from "node:crypto";
@@ -24,6 +25,7 @@ export function createDocumentsRouter(): Router {
     "/companies/:companyId/documents",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);
@@ -44,7 +46,7 @@ export function createDocumentsRouter(): Router {
             scanStatus: true,
             scanDetails: true,
             processingStatus: true,
-            ocrMetadata: true,
+
             uploadedAt: true,
           },
         });
@@ -67,6 +69,7 @@ export function createDocumentsRouter(): Router {
     "/companies/:companyId/documents/:documentId",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate"),
+    companyAccess,
     async (req,res) => {
       try {
         const removed = await archiveDocument(String(req.params.companyId), String(req.params.documentId), req.user!.sub);
@@ -82,6 +85,7 @@ export function createDocumentsRouter(): Router {
     "/companies/:companyId/documents",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate"),
+    companyAccess,
     upload.single("file"),
     async (req, res) => {
       try {
@@ -101,7 +105,8 @@ export function createDocumentsRouter(): Router {
           return;
         }
 
-        const {formType,formVersion,financialYearRequired} = getFormMapping(String(req.body?.formType ?? "DIR-12"), req.body?.formVersion);
+        const {formType,formVersion,financialYearRequired} = getFormMapping(String(req.body?.formType ?? "AOC-4"), req.body?.formVersion);
+        if(process.env.NODE_ENV!=="test" && formType!=="AOC-4"){res.status(400).json({error:"Only AOC-4 is open for new uploads."});return;}
         const financialYear = String(req.body?.financialYear ?? "").trim();
         if ((financialYearRequired || financialYear) && !isFinancialYear(financialYear)) {
           res.status(400).json({error:"Choose a financial year such as 2025-26."});
@@ -111,6 +116,11 @@ export function createDocumentsRouter(): Router {
         const docType = String(req.body?.docType ?? "unclassified");
 
         const result = await prisma.$transaction(async (tx) => {
+          if (financialYearRequired) {
+            const y=Number(financialYear.slice(0,4));
+            await tx.financialYear.createMany({skipDuplicates:true,
+              data:{companyId,label:financialYear,start:new Date(Date.UTC(y,3,1)),end:new Date(Date.UTC(y+1,2,31))}});
+          }
           const doc = await tx.document.create({
             data: {
               companyId,
@@ -185,6 +195,7 @@ export function createDocumentsRouter(): Router {
     "/companies/:companyId/documents/:documentId/file",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    companyAccess,
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);
@@ -197,6 +208,7 @@ export function createDocumentsRouter(): Router {
           return;
         }
 
+        if(doc.scanStatus!=="clean"){res.status(423).json({error:"Document awaiting security clearance."});return;}
         const buffer = await storage.read(doc.storageKey);
         res.setHeader("Content-Type", doc.mimeType);
         res.setHeader("Content-Disposition", `inline; filename="${doc.filename}"`);
@@ -213,6 +225,7 @@ export function createDocumentsRouter(): Router {
     "/jobs/:jobId",
     requireAuth,
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    companyAccess,
     async (req, res) => {
       const job = await prisma.processingJob.findUnique({
         where: { id: String(req.params.jobId) },

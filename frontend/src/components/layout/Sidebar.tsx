@@ -9,6 +9,7 @@ interface SidebarProps {
 
 const items = [
   { id: "dashboard", label: "Overview", icon: House },
+  { id: "master", label: "Company master", icon: BadgeCheck },
   { id: "documents", label: "Upload documents", icon: FolderOpen },
   { id: "extraction", label: "Check details", icon: FileSearch },
   { id: "facts", label: "Saved company details", icon: BadgeCheck },

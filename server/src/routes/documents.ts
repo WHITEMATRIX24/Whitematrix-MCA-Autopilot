@@ -1,0 +1,229 @@
+import { archiveDocument } from "../services/archiveDocument.js";
+import { getFormMapping, isFinancialYear } from "@mca-autopilot/schemas";
+import { randomUUID } from "node:crypto";
+import { Router } from "express";
+import multer from "multer";
+import { prisma } from "../db/prisma.js";
+import { requireAuth, requireRoles } from "../middleware/auth.js";
+import { ArchivedResourceError, assertCompanyNotArchived } from "../services/archivalGuard.js";
+import { recordAuditEvent } from "../services/auditService.js";
+import { enqueueDocumentPipelineJob } from "../services/jobWorker.js";
+import { LocalDocumentStorage } from "../services/storageService.js";
+
+const maxBytes = Number(process.env.MAX_UPLOAD_SIZE_MB ?? 25) * 1024 * 1024;
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: maxBytes },
+});
+const storage = new LocalDocumentStorage();
+
+export function createDocumentsRouter(): Router {
+  const router = Router();
+
+  router.get(
+    "/companies/:companyId/documents",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    async (req, res) => {
+      try {
+        const companyId = String(req.params.companyId);
+        const docs = await prisma.document.findMany({
+          where: { companyId, archivedAt: null },
+          orderBy: { uploadedAt: "desc" },
+          select: {
+            id: true,
+            companyId: true,
+            filename: true,
+            mimeType: true,
+            fileType: true,
+            docType: true,
+            classificationConfidence: true,
+            sha256Checksum: true,
+            fileSizeBytes: true,
+            pageCount: true,
+            scanStatus: true,
+            scanDetails: true,
+            processingStatus: true,
+            ocrMetadata: true,
+            uploadedAt: true,
+          },
+        });
+
+        res.json({
+          documents: docs.map((d) => ({
+            ...d,
+            fileSizeBytes: Number(d.fileSizeBytes),
+          })),
+        });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : "Failed to list documents.",
+        });
+      }
+    },
+  );
+
+  router.delete(
+    "/companies/:companyId/documents/:documentId",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate"),
+    async (req,res) => {
+      try {
+        const removed = await archiveDocument(String(req.params.companyId), String(req.params.documentId), req.user!.sub);
+        if (!removed) { res.status(404).json({error:"Active document not found."}); return; }
+        res.sendStatus(204);
+      } catch {
+        res.status(500).json({error:"Could not remove this document. Please retry."});
+      }
+    },
+  );
+
+  router.post(
+    "/companies/:companyId/documents",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate"),
+    upload.single("file"),
+    async (req, res) => {
+      try {
+        const companyId = String(req.params.companyId);
+        const company = await prisma.company.findUnique({
+          where: { id: companyId },
+          select: { id: true, archivedAt: true },
+        });
+        if (!company) {
+          res.status(404).json({ error: `Company ${companyId} not found.` });
+          return;
+        }
+        assertCompanyNotArchived(company);
+
+        if (!req.file) {
+          res.status(400).json({ error: "No file uploaded (expected multipart field 'file')." });
+          return;
+        }
+
+        const {formType,formVersion,financialYearRequired} = getFormMapping(String(req.body?.formType ?? "DIR-12"), req.body?.formVersion);
+        const financialYear = String(req.body?.financialYear ?? "").trim();
+        if ((financialYearRequired || financialYear) && !isFinancialYear(financialYear)) {
+          res.status(400).json({error:"Choose a financial year such as 2025-26."});
+          return;
+        }
+        const stored = await storage.save(companyId, req.file.originalname, req.file.buffer);
+        const docType = String(req.body?.docType ?? "unclassified");
+
+        const result = await prisma.$transaction(async (tx) => {
+          const doc = await tx.document.create({
+            data: {
+              companyId,
+              uploadedById: req.user?.sub ?? null,
+              filename: req.file!.originalname,
+              mimeType: stored.mimeType,
+              fileType: stored.fileType,
+              docType,
+              storageKey: stored.storageKey,
+              sha256Checksum: stored.sha256Checksum,
+              fileSizeBytes: BigInt(stored.fileSizeBytes),
+              scanStatus: "pending",
+              processingStatus: "uploaded",
+            },
+          });
+
+          const job = await tx.processingJob.create({
+            data: {
+              idempotencyKey: `doc-pipeline:${doc.id}:${randomUUID()}`,
+              companyId,
+              documentId: doc.id,
+              jobType: "document_pipeline",
+              payload: {formType,formVersion,financialYear},
+              status: "queued",
+              currentStage: "queued",
+            },
+          });
+
+          await recordAuditEvent(
+            {
+              actorUserId: req.user?.sub ?? null,
+              actorEmail: req.user?.email ?? null,
+              action: "document.uploaded",
+              resourceType: "document",
+              resourceId: doc.id,
+              ipAddress: req.ip,
+              details: {
+                companyId,
+                filename: doc.filename,
+                sha256Checksum: doc.sha256Checksum,
+                jobId: job.id,
+              },
+            },
+            tx,
+          );
+
+          return { doc, job };
+        });
+
+        enqueueDocumentPipelineJob(result.job.id);
+
+        res.status(202).json({
+          document: {
+            ...result.doc,
+            fileSizeBytes: Number(result.doc.fileSizeBytes),
+          },
+          jobId: result.job.id,
+        });
+      } catch (err) {
+        if (err instanceof ArchivedResourceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(400).json({
+          error: err instanceof Error ? err.message : "Failed to upload document.",
+        });
+      }
+    },
+  );
+
+  router.get(
+    "/companies/:companyId/documents/:documentId/file",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    async (req, res) => {
+      try {
+        const companyId = String(req.params.companyId);
+        const documentId = String(req.params.documentId);
+        const doc = await prisma.document.findFirst({
+          where: { id: documentId, companyId, archivedAt: null },
+        });
+        if (!doc) {
+          res.status(404).json({ error: "Document not found for this company." });
+          return;
+        }
+
+        const buffer = await storage.read(doc.storageKey);
+        res.setHeader("Content-Type", doc.mimeType);
+        res.setHeader("Content-Disposition", `inline; filename="${doc.filename}"`);
+        res.send(buffer);
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : "Failed to stream document.",
+        });
+      }
+    },
+  );
+
+  router.get(
+    "/jobs/:jobId",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    async (req, res) => {
+      const job = await prisma.processingJob.findUnique({
+        where: { id: String(req.params.jobId) },
+      });
+      if (!job) {
+        res.status(404).json({ error: "Processing job not found." });
+        return;
+      }
+      res.json({ job });
+    },
+  );
+
+  return router;
+}

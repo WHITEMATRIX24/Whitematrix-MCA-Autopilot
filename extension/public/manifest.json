@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "WhiteMatrix MCA Autopilot",
+  "version": "0.1.4",
+  "description": "Assisted visible-field pre-fill for CA-verified ROC filings. Never automates CAPTCHA, OTP, DSC, or submission.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://*.mca.gov.in/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "MCA Autopilot",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.mca.gov.in/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

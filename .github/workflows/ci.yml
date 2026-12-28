@@ -1,0 +1,25 @@
+name: Build and tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      ALLOW_MOCK_SCANNER: "false"
+      USE_SYNTHETIC_POC_DATA: "false"
+      DATABASE_URL: "postgresql://placeholder:placeholder@127.0.0.1:5432/unused_test_db?schema=public"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run build
+      - run: npm run test:all

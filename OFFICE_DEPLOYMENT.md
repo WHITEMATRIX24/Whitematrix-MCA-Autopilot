@@ -1,0 +1,21 @@
+# MCA Autopilot — office deployment checklist
+
+The local extension automatically uses http://localhost:4000/api/v1. No API URL is entered by staff.
+
+## Office build
+Each customer firm currently requires its own isolated deployment/database. The current schema does not implement multi-tenant firm isolation.
+Do **not** expose the development server or POC token endpoint externally.
+
+1. Choose a hosting provider and an HTTPS domain for the office deployment.
+2. Configure a dedicated PostgreSQL database, document storage, backup/restore, production JWT secret, restricted CORS, real malware scanning and HTTPS reverse proxy.
+3. Review and apply migrations only against the intended database.
+4. Provision real staff accounts privately; in server/ run:
+   npm run provision:user -- staff@example.com ca_associate Full Name
+   The password is entered in the terminal without echo; there is no default account.
+5. Build the extension from extension/ with:
+   VITE_API_BASE=https://YOUR-OFFICE-DOMAIN/api/v1 npm run build -- --mode office
+   The build grants host permission to that API and MCA only, never local test pages.
+6. Build the web frontend with the same VITE_API_BASE. Confirm the sign-in/role and access-control behavior, validate document processing and conduct a security review before use with real client data.
+7. Reload the compiled extension in Chrome and verify authorized live MCA form compatibility. Review all populated fields manually.
+
+No public hosting, real account creation, migrations, domain purchase, distribution, or live MCA testing have been performed.

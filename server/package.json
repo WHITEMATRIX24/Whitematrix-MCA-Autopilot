@@ -1,0 +1,45 @@
+{
+  "name": "@mca-autopilot/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate",
+    "test": "vitest run",
+    "provision:user": "tsx scripts/provision-user.ts",
+    "seed:dev": "tsx scripts/seed-dev.ts",
+    "approve:user": "tsx scripts/approve-user.ts"
+  },
+  "dependencies": {
+    "@mca-autopilot/schemas": "*",
+    "@napi-rs/canvas": "^1.2.1",
+    "@prisma/client": "^6.4.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@types/multer": "^2.3.0",
+    "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.4",
+    "@types/supertest": "^6.0.2",
+    "prisma": "^6.4.1",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

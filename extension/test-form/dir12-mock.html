@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Local Mock Form DIR-12 (Extension Test Page)</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; color: #0f172a; }
+      h1 { font-size: 20px; margin-bottom: 4px; }
+      p.sub { color: #64748b; font-size: 13px; margin-top: 0; }
+      .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+      label { font-size: 13px; font-weight: 500; }
+      input, select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+      .manual { background: #fffbeb; padding: 12px; border: 1px solid #fde68a; border-radius: 8px; margin-top: 16px; }
+      button { margin-top: 16px; padding: 10px 16px; background: #0f172a; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h1>Mock MCA Form DIR-12 (Local Test Harness)</h1>
+    <p class="sub">Serve over http://localhost to test WhiteMatrix MCA Autopilot extension autofill.</p>
+    <form id="dir12-mock-form">
+      <div class="field">
+        <label for="cin">Corporate Identity Number (CIN)</label>
+        <input id="cin" name="cin" type="text" />
+      </div>
+      <div class="field">
+        <label for="companyName">Name of the Company</label>
+        <input id="companyName" name="companyName" type="text" />
+      </div>
+      <div class="field">
+        <label for="eventType">Purpose / Event Type</label>
+        <select id="eventType" name="eventType">
+          <option value="">-- Select --</option>
+          <option value="Appointment">Appointment</option>
+          <option value="Cessation">Cessation</option>
+          <option value="Change in Designation">Change in Designation</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="din">Director Identification Number (DIN)</label>
+        <input id="din" name="din" type="text" />
+      </div>
+      <div class="field">
+        <label for="directorName">Full Name of Director</label>
+        <input id="directorName" name="directorName" type="text" />
+      </div>
+      <div class="field">
+        <label for="designation">Designation</label>
+        <select id="designation" name="designation">
+          <option value="">-- Select --</option>
+          <option value="Director">Director</option>
+          <option value="Managing Director">Managing Director</option>
+          <option value="Whole-time Director">Whole-time Director</option>
+          <option value="Additional Director">Additional Director</option>
+          <option value="Nominee Director">Nominee Director</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="effectiveDate">Date of Appointment / Cessation</label>
+        <input id="effectiveDate" name="effectiveDate" type="date" />
+      </div>
+      <div class="field">
+        <label for="directorEmail">Director Email ID</label>
+        <input id="directorEmail" name="directorEmail" type="email" />
+      </div>
+
+      <div class="manual">
+        <strong>Manual-Only Controls (Must Never Be Automated)</strong>
+        <div class="field" style="margin-top: 8px;">
+          <label for="attachment">Board Resolution / DIR-2 (File)</label>
+          <input id="attachment" type="file" />
+        </div>
+        <div class="field">
+          <label for="captchaInput">CAPTCHA</label>
+          <input id="captchaInput" name="captcha" type="text" />
+        </div>
+        <div class="field">
+          <label for="otpInput">OTP</label>
+          <input id="otpInput" name="otp" type="text" />
+        </div>
+        <div class="field">
+          <label for="dscPassword">DSC Password</label>
+          <input id="dscPassword" name="dscPassword" type="password" />
+        </div>
+      </div>
+
+      <button type="submit">Manual Submit</button>
+    </form>
+  </body>
+</html>

@@ -31,6 +31,11 @@ const count = z.string().regex(/^\d{1,6}$/, "Enter a whole number.");
 const meetingDates = z.string().transform(s=>s.split(",").map(v=>v.trim()))
   .pipe(z.array(date).min(1)).optional();
 const accounts = {
+  totalAssets:money.optional(),totalEquity:money.optional(),totalLiabilities:money.optional(),
+  totalIncome:money.optional(),totalExpenses:money.optional(),taxExpense:money.optional(),
+  financeCosts:money.optional(),auditFees:money.optional(),otherExpenses:money.optional(),
+  auditorOpinion:text.optional(),employeeDisclosure:text.optional(),directorDin:z.string().regex(/^\d{8}$/).optional(),
+  serviceCode:text.optional(),boardMeetingCount:count.optional(),boardMeetingDates:meetingDates,
   secretarialAuditApplicable:yesNo.optional(), cagTestAudit:yesNo.optional(),
   cagComments:yesNo.optional(), adoptedAtAdjournedAgm:yesNo.optional(),
   adt1Srn: srn.optional(), boardApprovalDate: date.optional(), auditorCount: count.optional(),
@@ -49,6 +54,10 @@ const annualReturn = {
 };
 const requiredCommon = ["cin","companyName","financialYear","financialYearStart","financialYearEnd"];
 export const annualLabels: Record<string,string> = {
+  totalAssets:"Total assets",totalEquity:"Total equity",totalLiabilities:"Total liabilities",
+  totalIncome:"Total income",totalExpenses:"Total expenses before tax",taxExpense:"Tax expense",
+  auditFees:"Audit fees",financeCosts:"Finance costs",otherExpenses:"Other expenses",
+  auditorOpinion:"Auditor opinion",employeeDisclosure:"Employee disclosure",directorDin:"Director DIN",serviceCode:"Service code",
   secretarialAuditApplicable:"Secretarial audit applicable", cagTestAudit:"CAG supplementary or test audit conducted",
   cagComments:"CAG commented on or supplemented the audit report", adoptedAtAdjournedAgm:"Adopted in adjourned AGM",
   adt1Srn:"ADT-1 SRN", boardApprovalDate:"Financial statements approval date", auditorCount:"Number of auditors",
@@ -94,6 +103,7 @@ export function annualProfile(formType: "AOC-4"|"MGT-7"|"MGT-7A") {
   const sections:Record<string,string> = aoc ? {} : formType==="MGT-7" ?
     {member:"IX-A",board:"IX-B",committee:"IX-C"} : {member:"XIII-A",board:"XIII-B"};
   function section(key:string) {
+    if(aoc && key.includes("Meeting"))return "Board report";
     if (key.includes("Meeting")) return sections[key.split("Meeting")[0]]+" · MCA meeting template";
     if (aoc && ["adt1Srn","auditorName","membershipNumber","auditorFrn","auditorCount"].includes(key))
       return "9 · Check ADT-1 and MCA auditor details";
@@ -105,7 +115,7 @@ export function annualProfile(formType: "AOC-4"|"MGT-7"|"MGT-7A") {
     required:required.includes(fieldKey), normalization:["trim"],
   }));
   const schema = z.object(shape).superRefine((parsed, ctx) => {
-    const value = parsed as Record<string,string | undefined>;
+    const value:Record<string,string>=Object.fromEntries(Object.entries(parsed).filter((e):e is [string,string]=>typeof e[1]==="string"));
     const issue = (key:string,message:string) => ctx.addIssue({code:z.ZodIssueCode.custom,path:[key],message});
     if (value.financialYearStart! >= value.financialYearEnd!) issue("financialYearEnd","Year end must follow the start of the reporting period.");
     if (value.financialYear && value.financialYearEnd &&

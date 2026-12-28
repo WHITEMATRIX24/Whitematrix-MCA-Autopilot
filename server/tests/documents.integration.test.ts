@@ -79,6 +79,11 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")("reconciles simultaneous uploads an
   expect(after.candidates).toHaveLength(1);
   expect(after.fields.find((f:any)=>f.fieldKey==="din").validationStatus).not.toBe("conflict");
   await upload("2024","AOC-4","Turnover,2024\nFinancial Year,2024-25","2024-25");
+  const priorDocs=await get("/documents?financialYear=2024-25");
+  expect(priorDocs.documents.length).toBeGreaterThan(0);
+  expect(priorDocs.documents.every((d:any)=>d.yearLabel==="2024-25" && !d.ocrMetadata)).toBe(true);
+  const original=await prisma.document.findUniqueOrThrow({where:{id:priorDocs.documents[0].id}});
+  expect(original.storageKey).toMatch(new RegExp("^"+company.id+"/2024-25/originals/[a-f0-9-]+$"));
   const older = await get("/extraction-review?formType=AOC-4&financialYear=2024-25");
   const newer = await get("/extraction-review?formType=AOC-4&financialYear=2025-26");
   expect(older.filing.id).not.toBe(newer.filing.id);

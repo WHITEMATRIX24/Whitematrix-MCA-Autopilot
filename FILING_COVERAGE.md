@@ -1,3 +1,5 @@
+> Historical baseline. See [the AOC-4 pilot guide](AOC4_PILOT.md) for the active workflow and limitations.
+
 # MCA filing coverage
 
 Registry snapshot `mca-v3-2026.12.1`. The source links in the app inventory point to the relevant published MCA list or FAQ. The catalog contains references from the 2022 Set 1, 2023 Set 2 and 2025 Lot 3 releases, plus selected incorporation, charge and LLP services. A catalog entry does not establish that a form is applicable to a given company, event or year.

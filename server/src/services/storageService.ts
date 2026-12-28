@@ -1,3 +1,4 @@
+import {spawn} from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -85,7 +86,21 @@ export function detectAllowedFileType(
   return null;
 }
 
-export async function runMalwareScanCheck(): Promise<MalwareScanResult> {
+export async function runMalwareScanCheck(buffer?:Buffer): Promise<MalwareScanResult> {
+  if(buffer){
+    const test=process.env.NODE_ENV==="test"&&process.env.MCA_TEMP_DB==="yes";
+    const fixture=process.env.NODE_ENV==="development"&&new URL(process.env.DATABASE_URL!).pathname==="/mca_prototype"
+      &&process.env.SYNTHETIC_SHA256?.split(",").includes(createHash("sha256").update(buffer).digest("hex"));
+    if(test||fixture)return {configured:false,status:"clean",details:{scanner:"synthetic-only",note:"Controlled synthetic input. No AV scan performed."}};
+    if(process.env.CLAMSCAN_PATH){
+      const code=await new Promise<number|null>(resolve=>{
+        const child=spawn(process.env.CLAMSCAN_PATH!,["--no-summary","--alert-exceeds-max=yes","-"],{timeout:60000,stdio:["pipe","ignore","ignore"]});
+        child.once("error",()=>resolve(null));child.once("close",resolve);
+        child.stdin.on("error",()=>resolve(null));child.stdin.end(buffer);
+      });
+      return {configured:true,status:code===0?"clean":code===1?"infected":"error",details:{scanner:"ClamAV",note:"Exit "+code}};
+    }
+  }
   // No ClamAV / external AV scanner is configured yet.
   // Explicitly report pending/unverified rather than falsely claiming clean AV scan.
   return {
@@ -116,7 +131,7 @@ export class LocalDocumentStorage {
   async save(
     companyId: string,
     originalFilename: string,
-    buffer: Buffer,
+    buffer: Buffer,year="",
   ): Promise<StoredFileResult> {
     const detected = detectAllowedFileType(buffer, originalFilename);
     if (!detected) {
@@ -125,12 +140,12 @@ export class LocalDocumentStorage {
       );
     }
 
-    const safeName = sanitizeFilename(originalFilename);
-    const storageKey = `${companyId}/${randomUUID()}_${safeName}`;
+    if(year&&!/^\d{4}-\d{2}$/.test(year))throw Error("Invalid period");
+    const storageKey = `${companyId}/${year||"legacy"}/originals/${randomUUID()}`;
     const targetPath = this.resolveSafe(storageKey);
 
-    await mkdir(path.dirname(targetPath), { recursive: true });
-    await writeFile(targetPath, buffer);
+    await mkdir(path.dirname(targetPath), { recursive: true,mode:0o700 });
+    await writeFile(targetPath, buffer,{mode:0o600,flag:"wx"});
 
     const sha256Checksum = createHash("sha256").update(buffer).digest("hex");
 

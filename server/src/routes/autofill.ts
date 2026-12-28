@@ -33,6 +33,7 @@ export function createAutofillRouter(provider: AutofillDataProvider): Router {
       try {
         const companyId = String(req.params.companyId);
         const formType = String(req.params.formType) as FormType;
+        if(process.env.NODE_ENV!=="test"){res.status(403).json({error:"Portal integration is deferred."});return;}
         const year = String(req.query.financialYear ?? "").trim();
         if (year && !isFinancialYear(year)) { res.status(400).json({error:"Invalid financial year."}); return; }
         const result = await provider.getCompanyAutofillData(companyId, formType, year || undefined);

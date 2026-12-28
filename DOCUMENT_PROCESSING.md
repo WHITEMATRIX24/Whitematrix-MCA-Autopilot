@@ -1,3 +1,5 @@
+> Historical baseline. See [the AOC-4 pilot guide](AOC4_PILOT.md) for the active workflow and limitations.
+
 # MCA document processing
 
 Select a company and target filing in Company Documents. Choose multiple files or drop a batch. The live workspace processes them in sequence. Choose the same company and target in Extraction & Review to compare values. Uploading again creates a new document record.

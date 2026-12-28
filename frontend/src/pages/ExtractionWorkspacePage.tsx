@@ -31,6 +31,7 @@ interface ExtractionWorkspacePageProps {
   dataMode: DataMode;
   liveError?: string | null;
   onSelectDocument: (docId: string) => void;
+  accessToken?:string;
   onApproveField: (fieldId: string, candidateId?: string) => void;
   onBulkApprove?: (ids: string[]) => Promise<string>;
   onCorrectField: (fieldId: string, correctedValue: string) => void;
@@ -38,7 +39,7 @@ interface ExtractionWorkspacePageProps {
   onPromoteToFact: (fieldId: string) => void;
 }
 
-const WORKFLOW_STEPS = ["Upload", "Check details", "Use extension"] as const;
+const WORKFLOW_STEPS = ["Upload", "Check details", "CA approval"] as const;
 
 export function ExtractionWorkspacePage({
   filter, onFilter,
@@ -50,7 +51,7 @@ export function ExtractionWorkspacePage({
   onSelectDocument,
   onApproveField,
   onBulkApprove,
-  onCorrectField,
+  accessToken, onCorrectField,
   onRejectField,
   onPromoteToFact,
 }: ExtractionWorkspacePageProps) {
@@ -92,12 +93,24 @@ export function ExtractionWorkspacePage({
     }
   }, [selectedField?.id]);
 
-  const totalPages = currentDoc?.pages.length ?? 1;
+  const [preview,show]=useState<{id:string;pages:{pageNumber:number;text:string}[]}>();
+  useEffect(()=>{
+    const controller=new AbortController();
+    if(accessToken&&currentDoc?.objectUrl){
+      const id=currentDoc.id;
+      fetch(currentDoc.objectUrl.replace(/\/file$/,"/pages"),{headers:{Authorization:"Bearer "+accessToken},signal:controller.signal})
+        .then(r=>r.ok?r.json():null).then(data=>{if(!controller.signal.aborted)show({id,pages:data?.pages??[]})})
+        .catch(()=>{if(!controller.signal.aborted)show(undefined)});
+    }
+    return ()=>controller.abort();
+  },[currentDoc?.id,accessToken]);
+  const pages=preview&&currentDoc&&preview.id===currentDoc.id?preview.pages.map(p=>({pageNumber:p.pageNumber,heading:currentDoc.filename+" · "+p.pageNumber,lines:p.text.split("\n")})):currentDoc?.pages??[];
+  const totalPages = pages.length || 1;
   const clampedPage = Math.min(Math.max(1, pageNumber), totalPages);
   const pageData =
-    currentDoc?.pages.find((p) => p.pageNumber === clampedPage) ?? currentDoc?.pages[0];
+    pages.find((p) => p.pageNumber === clampedPage) ?? pages[0];
 
-  const dir12Mapping = getFormMapping(selectedField?.formType ?? "DIR-12");
+  const dir12Mapping = getFormMapping(selectedField?.formType ?? "AOC-4");
   const isLowConfidence = selectedField
     ? isConfidenceUncertain(dir12Mapping, selectedField.fieldKey, selectedField.confidenceScore)
     : false;
@@ -108,16 +121,18 @@ export function ExtractionWorkspacePage({
     if (filter === "verified") return ["approved","edited"].includes(field.reviewStatus);
     return true;
   });
-  const companyFields = visibleFields.filter((f) => f.category === "Company Information");
-  const directorFields = visibleFields.filter((f) => f.category !== "Company Information");
+  const companyFields = visibleFields.filter((f) => dataMode==="demo"?f.category==="Company Information":
+    ["companyName","cin","companyEmail","registeredOffice","financialYear","financialYearStart","financialYearEnd","directorDin","auditorName","auditorFrn","membershipNumber","adt1Srn"].includes(f.fieldKey));
+  const directorFields = visibleFields.filter(f=>!companyFields.includes(f));
 
   const verifiedCount = fields.filter(
     (f) => f.reviewStatus === "approved" || f.reviewStatus === "edited",
   ).length;
   const eligible = fields.filter(f => f.reviewStatus === "pending" && f.validationStatus === "valid" && f.candidates.some(c => c.status === "selected" && c.extractedValue.trim()) && !isConfidenceUncertain(getFormMapping(f.formType), f.fieldKey, f.confidenceScore));
+  const reviewCount=fields.filter(f=>f.candidates.length||f.verifiedValue).length;
   const readyCount = fields.filter(f => f.validationStatus === "valid" && ["approved","edited"].includes(f.reviewStatus) && f.verifiedValue?.trim()).length;
   const currentWorkflowIndex =
-    fields.length === 0 ? 0 : readyCount === fields.length ? 2 : 1;
+    fields.length === 0 ? 0 : readyCount === reviewCount ? 2 : 1;
 
   function handleSelectField(fieldId: string) {
     setSelectedFieldId(fieldId);
@@ -241,14 +256,14 @@ export function ExtractionWorkspacePage({
       {fields.length===0 && <div role="status" className="glass-panel rounded-xl p-4"><strong>No filing details available yet</strong><p>{liveError || (currentDoc?.processingStatus==="failed" ? "Document processing failed. Check the selected company CIN and filing type, then upload again." : "Check that the document was uploaded under this company, filing type and financial year.")}</p></div>}
       <div className="glass-panel rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><div className="text-sm font-semibold">{fields.length > 0 && readyCount === fields.length ? "All extracted details approved" : readyCount+" of "+fields.length+" details approved"}</div><p className="text-xs text-slate-400">{fields.length > 0 && readyCount === fields.length ? "Open the Chrome extension and load this company’s verified data." : eligible.length+" ready to approve · "+(fields.length-readyCount-eligible.length)+" need individual attention"}</p></div>
+          <div><div className="text-sm font-semibold">{reviewCount > 0 && readyCount === reviewCount ? "All extracted details approved" : readyCount+" of "+reviewCount+" details approved"}</div><p className="text-xs text-slate-400">{reviewCount > 0 && readyCount === reviewCount ? "Review the package and its validation results above." : eligible.length+" ready to approve · "+(reviewCount-readyCount-eligible.length)+" need individual attention"}</p></div>
           {onBulkApprove && eligible.length > 0 && <button disabled={bulkBusy || !eligible.length} className="rounded-lg bg-teal-600 px-4 py-2 text-sm text-white disabled:opacity-40" onClick={async()=>{
             if (!window.confirm("Approve "+eligible.length+" valid fields? Confirm you have checked their values against the source documents.")) return;
             setBulkBusy(true); setBulkNotice("");
             try {setBulkNotice(await onBulkApprove(eligible.map(f=>f.id)));} catch(e){setBulkNotice(e instanceof Error?e.message:"Approval failed");} finally{setBulkBusy(false);}
           }}>{bulkBusy?"Approving…":"Approve checked details"}</button>}
         </div>
-        <p className="text-xs text-slate-400">{fields.length > 0 && readyCount === fields.length ? "No extra save step is needed. Filing requirements and live portal compatibility must still be checked." : "Check each value before approving. Missing or conflicting details must be corrected individually."}</p>
+        <p className="text-xs text-slate-400">{reviewCount > 0 && readyCount === reviewCount ? "A CA partner must approve the current revision." : "Check each value before approving. Missing or conflicting details must be corrected individually."}</p>
         {bulkNotice && <p role="status" className="text-sm">{bulkNotice}</p>}
       </div>
       {/* Spacious 2-Column Workspace */}
@@ -344,7 +359,7 @@ export function ExtractionWorkspacePage({
               <div className="flex h-full items-center justify-center text-xs text-slate-400">
                 Upload a supporting document in Company Documents to inspect it here.
               </div>
-            ) : currentDoc.objectUrl &&
+            ) : !accessToken && currentDoc.objectUrl &&
               (currentDoc.fileType === "jpg" || currentDoc.fileType === "png") ? (
               <img
                 src={currentDoc.objectUrl}
@@ -431,7 +446,7 @@ export function ExtractionWorkspacePage({
               </select>
             </label>
             {renderFieldGroup("Company Information", companyFields)}
-            {renderFieldGroup("Director Information", directorFields)}
+            {renderFieldGroup(dataMode==="demo"?"Director Information":"AOC-4 financials and reports", directorFields)}
           </div>
         </section>
       </div>
@@ -528,7 +543,7 @@ export function ExtractionWorkspacePage({
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      {cand.documentName} • p. {cand.pageNumber}
+                      {cand.documentName} · {cand.evidenceSnippet || "Page "+cand.pageNumber}
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <StatusBadge status={cand.status} />

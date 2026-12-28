@@ -32,6 +32,7 @@ enum JobStatus {
 }
 
 model User {
+  checks         FilingCheck[]
   access         CompanyAccess[]
   proposed       MasterVersion[] @relation("Proposer")
   checked        MasterVersion[] @relation("Verifier")
@@ -104,6 +105,8 @@ model Company {
 }
 
 model Document {
+  yearLabel                String?         @db.VarChar(7)
+  period                   FinancialYear?  @relation(fields: [companyId, yearLabel], references: [companyId, label], onDelete: Restrict)
   evidence                 MasterVersion[]
   id                       String          @id @default(uuid()) @db.Uuid
   companyId                String          @map("company_id") @db.Uuid
@@ -134,6 +137,7 @@ model Document {
   jobs                 ProcessingJob[]
 
   @@unique([id, companyId])
+  @@index([companyId, yearLabel, archivedAt])
   @@index([companyId, docType])
   @@index([processingStatus])
   @@index([archivedAt])
@@ -141,17 +145,18 @@ model Document {
 }
 
 model Filing {
-  id                String    @id @default(uuid()) @db.Uuid
-  companyId         String    @map("company_id") @db.Uuid
-  formType          String    @map("form_type") @db.VarChar(32)
-  formVersion       String    @map("form_version") @db.VarChar(32)
-  financialYear     String    @map("financial_year") @db.VarChar(16)
-  status            String    @default("draft") @db.VarChar(32)
-  completenessScore Float     @default(0) @map("completeness_score")
-  archivedAt        DateTime? @map("archived_at") @db.Timestamptz()
-  archivedById      String?   @map("archived_by_id") @db.Uuid
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  checks            FilingCheck[]
+  id                String        @id @default(uuid()) @db.Uuid
+  companyId         String        @map("company_id") @db.Uuid
+  formType          String        @map("form_type") @db.VarChar(32)
+  formVersion       String        @map("form_version") @db.VarChar(32)
+  financialYear     String        @map("financial_year") @db.VarChar(16)
+  status            String        @default("draft") @db.VarChar(32)
+  completenessScore Float         @default(0) @map("completeness_score")
+  archivedAt        DateTime?     @map("archived_at") @db.Timestamptz()
+  archivedById      String?       @map("archived_by_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
 
   company              Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
   archivedBy           User?                 @relation("FilingArchiver", fields: [archivedById], references: [id], onDelete: Restrict)
@@ -328,11 +333,12 @@ model CompanyAccess {
 }
 
 model FinancialYear {
-  companyId String   @db.Uuid
-  label     String   @db.VarChar(7)
-  start     DateTime @db.Date
-  end       DateTime @db.Date
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  documents Document[]
+  companyId String     @db.Uuid
+  label     String     @db.VarChar(7)
+  start     DateTime   @db.Date
+  end       DateTime   @db.Date
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
   @@id([companyId, label])
   @@map("financial_years")
@@ -377,4 +383,22 @@ model MasterVersion {
   @@unique([companyId, recordKey, version])
   @@index([companyId, status])
   @@map("master_versions")
+}
+
+// Append only. An approval is valid only while it is the latest revision.
+model FilingCheck {
+  id        String   @id @default(uuid()) @db.Uuid
+  filingId  String   @db.Uuid
+  revision  Int
+  trigger   String
+  actorId   String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz()
+  automated Json
+  pending   Json
+  snapshot  Json
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  filing    Filing   @relation(fields: [filingId], references: [id], onDelete: Restrict)
+
+  @@unique([filingId, revision])
+  @@map("filing_checks")
 }

@@ -1,3 +1,4 @@
+import {checksRouter} from "./routes/checks.js";
 import {masterRouter} from "./routes/master.js";
 import cors from "cors";
 import express from "express";
@@ -55,6 +56,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(config.apiV1Prefix, createAutofillRouter(autofillProvider));
   app.use(config.apiV1Prefix, createCompaniesRouter());
   app.use(config.apiV1Prefix, masterRouter());
+  app.use(config.apiV1Prefix, checksRouter());
   app.use(config.apiV1Prefix, createDocumentsRouter());
   app.use(config.apiV1Prefix, createReviewRouter());
 

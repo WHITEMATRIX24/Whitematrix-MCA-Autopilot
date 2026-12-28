@@ -10,6 +10,7 @@ export interface ExtractedCandidate {
   confidenceScore: number;
   sourcePage: number;
   evidenceSnippet: string;
+  evidence?: Record<string,string|number|null>;
 }
 
 export interface DocumentExtractionOutput {

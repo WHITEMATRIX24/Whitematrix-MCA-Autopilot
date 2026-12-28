@@ -1,8 +1,6 @@
 # WhiteMatrix MCA Autopilot
 
-ROC/MCA filing-assistance platform for Chartered Accountancy teams. The application extracts company-document data, supports CA review and verification, and assists with filling visible MCA fields. It does not automate final submission, CAPTCHA, OTP or digital signatures.
-
-**Development MVP:** DIR-12 is the pilot. AOC-4, MGT-7 and MGT-7A are schema placeholders, not completed live workflows. The live MCA portal is not yet validated. The current office deployment design is single-firm only.
+The active prototype prepares AOC-4 data for CA review using a synthetic five-document package. Start with **[AOC-4 pilot setup and verification](AOC4_PILOT.md)**. The pilot runs independently of client databases and has no MCA portal integration.
 
 ## Repository
 
@@ -12,8 +10,15 @@ ROC/MCA filing-assistance platform for Chartered Accountancy teams. The applicat
 | `server/` | Node.js + Express, Prisma, PostgreSQL, uploads, OCR, verification and API |
 | `extension/` | Chrome Manifest V3 popup and visible-field autofill |
 | `packages/schemas/` | Versioned filing DTOs, validation and form mappings |
-| `backend/` | Preserved legacy Python/FastAPI prototype; not required for the active MVP |
+| `backend/` | Python extraction subprocess, synthetic document generator and legacy FastAPI scaffold |
 | `automation/` | Legacy automation notes |
+
+## Historical multi-form development notes
+
+The following instructions describe the legacy baseline. The demo token, extension workflow and old startup commands are inactive for the current pilot. Use the guide above.
+
+<details>
+<summary>Earlier setup and deployment reference</summary>
 
 ## First-time setup for team developers
 
@@ -98,3 +103,5 @@ Do not activate accounts belonging to other firms. This command is not a substit
 
 ### Authentication enforcement and tenant boundary
 For controlled single-firm testing, set server REQUIRE_REAL_AUTH=true and frontend VITE_REQUIRE_LOGIN=true together. Provision an administrator first. Synthetic tokens are disabled in this mode and every protected request checks the active database account. Do not enable public multi-firm registration: the current database is single-firm. Separate deployments and databases are required until tenant-scoped authorization, storage and cross-tenant tests are implemented.
+
+</details>

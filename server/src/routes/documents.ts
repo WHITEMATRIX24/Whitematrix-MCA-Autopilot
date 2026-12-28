@@ -1,7 +1,8 @@
+import {recheck} from "../services/checks.js";
 import {companyAccess} from "../middleware/access.js";
 import { archiveDocument } from "../services/archiveDocument.js";
 import { getFormMapping, isFinancialYear } from "@mca-autopilot/schemas";
-import { randomUUID } from "node:crypto";
+import { createHash,randomUUID } from "node:crypto";
 import { Router } from "express";
 import multer from "multer";
 import { prisma } from "../db/prisma.js";
@@ -29,13 +30,15 @@ export function createDocumentsRouter(): Router {
     async (req, res) => {
       try {
         const companyId = String(req.params.companyId);
+        const yearLabel=String(req.query.financialYear??"");
+        if(yearLabel&&!isFinancialYear(yearLabel)){res.status(400).json({error:"Select a valid year."});return;}
         const docs = await prisma.document.findMany({
-          where: { companyId, archivedAt: null },
+          where: { companyId, archivedAt: null,...(yearLabel?{yearLabel}:{}) },
           orderBy: { uploadedAt: "desc" },
           select: {
             id: true,
             companyId: true,
-            filename: true,
+            yearLabel:true,filename: true,
             mimeType: true,
             fileType: true,
             docType: true,
@@ -106,16 +109,18 @@ export function createDocumentsRouter(): Router {
         }
 
         const {formType,formVersion,financialYearRequired} = getFormMapping(String(req.body?.formType ?? "AOC-4"), req.body?.formVersion);
-        if(process.env.NODE_ENV!=="test" && formType!=="AOC-4"){res.status(400).json({error:"Only AOC-4 is open for new uploads."});return;}
+        if(process.env.NODE_ENV!=="test" && (formType!=="AOC-4" || formVersion!==getFormMapping("AOC-4").formVersion)){res.status(400).json({error:"Only AOC-4 is open for new uploads."});return;}
         const financialYear = String(req.body?.financialYear ?? "").trim();
-        if ((financialYearRequired || financialYear) && !isFinancialYear(financialYear)) {
+        if ((financialYearRequired || financialYear) && (!isFinancialYear(financialYear)||Number(financialYear.slice(0,4))<1900)) {
           res.status(400).json({error:"Choose a financial year such as 2025-26."});
           return;
         }
-        const stored = await storage.save(companyId, req.file.originalname, req.file.buffer);
+        const stored = await storage.save(companyId, req.file.originalname, req.file.buffer, financialYear);
         const docType = String(req.body?.docType ?? "unclassified");
 
         const result = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM companies WHERE id=${companyId}::uuid FOR UPDATE`;
+          await tx.company.findFirstOrThrow({where:{id:companyId,archivedAt:null}});
           if (financialYearRequired) {
             const y=Number(financialYear.slice(0,4));
             await tx.financialYear.createMany({skipDuplicates:true,
@@ -124,6 +129,7 @@ export function createDocumentsRouter(): Router {
           const doc = await tx.document.create({
             data: {
               companyId,
+              yearLabel:financialYear||null,
               uploadedById: req.user?.sub ?? null,
               filename: req.file!.originalname,
               mimeType: stored.mimeType,
@@ -167,6 +173,7 @@ export function createDocumentsRouter(): Router {
             tx,
           );
 
+          if(financialYearRequired)await recheck(tx,companyId,"document.upload",req.user!.sub,financialYear);
           return { doc, job };
         });
 
@@ -191,6 +198,14 @@ export function createDocumentsRouter(): Router {
     },
   );
 
+  router.get("/companies/:companyId/documents/:documentId/pages",requireAuth,companyAccess,async(req,res)=>{
+    try{
+      const doc=await prisma.document.findFirst({where:{id:String(req.params.documentId),companyId:String(req.params.companyId),archivedAt:null,scanStatus:"clean"},select:{ocrMetadata:true}});
+      if(!doc){res.sendStatus(404);return;}
+      res.json(doc.ocrMetadata);
+    }catch{res.sendStatus(400);}
+  });
+
   router.get(
     "/companies/:companyId/documents/:documentId/file",
     requireAuth,
@@ -210,8 +225,9 @@ export function createDocumentsRouter(): Router {
 
         if(doc.scanStatus!=="clean"){res.status(423).json({error:"Document awaiting security clearance."});return;}
         const buffer = await storage.read(doc.storageKey);
+        if(createHash("sha256").update(buffer).digest("hex")!==doc.sha256Checksum){res.sendStatus(409);return;}
         res.setHeader("Content-Type", doc.mimeType);
-        res.setHeader("Content-Disposition", `inline; filename="${doc.filename}"`);
+        res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(doc.filename)}"`);
         res.send(buffer);
       } catch (err) {
         res.status(500).json({

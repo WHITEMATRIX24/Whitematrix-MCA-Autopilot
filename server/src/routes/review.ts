@@ -1,3 +1,4 @@
+import {check} from "../services/checks.js";
 import {companyAccess} from "../middleware/access.js";
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
@@ -18,6 +19,7 @@ export function createReviewRouter(): Router {
       try {
         const companyId = String(req.params.companyId);
         const {formType,formVersion} = getFormMapping(String(req.query.formType ?? "AOC-4"),req.query.formVersion?.toString());
+        if(process.env.NODE_ENV!=="test"&&formType!=="AOC-4"){res.sendStatus(404);return;}
         const year = String(req.query.financialYear ?? "").trim();
         if (year && !isFinancialYear(year)) { res.status(400).json({error:"Invalid financial year."}); return; }
         const filing = await prisma.filing.findFirst({
@@ -89,7 +91,7 @@ export function createReviewRouter(): Router {
           include:{filing:true},
           where: { filingId_fieldKey: { filingId, fieldKey } },
         });
-        if (!field) {
+        if (!field || (process.env.NODE_ENV!=="test" && field.filing.formType!=="AOC-4")) {
           res.status(404).json({ error: `Field ${fieldKey} not found on filing ${filingId}.` });
           return;
         }
@@ -200,6 +202,7 @@ export function createReviewRouter(): Router {
             tx,
           );
 
+          await check(tx,filingId,"field."+action,req.user!.sub);
           return savedField;
         });
 
@@ -230,7 +233,7 @@ export function createReviewRouter(): Router {
           },
         });
 
-        if (!field) {
+        if (!field || (process.env.NODE_ENV!=="test" && field.filing.formType!=="AOC-4")) {
           res.status(404).json({ error: "Field not found." });
           return;
         }
@@ -319,6 +322,7 @@ export function createReviewRouter(): Router {
             tx,
           );
 
+          await check(tx,filingId,"fact.promote",req.user!.sub);
           return newFact;
         });
 

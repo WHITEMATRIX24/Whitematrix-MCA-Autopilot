@@ -49,7 +49,7 @@ export function annualAnswer(label:string,raw:string) {
   } else if (key.endsWith("Dates")) {
     value=value.split(/[,;]/).map(iso).join(", ");
   } else if (key==="boardApprovalDate") value=iso(value);
-  else if (key!=="agmNotHeldReason" && key!=="membershipNumber") return;
+  else if (!["agmNotHeldReason","membershipNumber","totalAssets","totalLiabilities","totalEquity","totalIncome","totalExpenses","taxExpense","auditFees","financeCosts","otherExpenses","auditorOpinion","employeeDisclosure","directorDin","serviceCode"].includes(key)) return;
   return {key,value};
 }
 

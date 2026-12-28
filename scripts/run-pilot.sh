@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$0")/.."
+root="$PWD/.mca-pilot"
+mkdir -p "$root"
+export PGHOST="$root" PGPORT=56549 PGUSER=mca_owner PGDATABASE=mca_prototype
+unset PGSERVICE PGOPTIONS PGPASSWORD PGHOSTADDR
+if [ ! -e "$root/db" ]; then
+  initdb -D "$root/db" -U mca_owner --auth-local=trust --auth-host=reject --locale=C -E UTF8 >/dev/null
+fi
+pg_ctl -D "$root/db" -l "$root/postgres.log" -o "-k \"$root\" -h '' -p $PGPORT" -w start
+trap 'pg_ctl -D "$root/db" -m fast -w stop' EXIT
+if ! psql -X -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='mca_prototype'" | grep -qx 1; then
+  createdb mca_prototype
+fi
+if [ ! -f "$root/schema-ready" ]; then
+  psql -X -v ON_ERROR_STOP=1 -q -1 -f server/prisma/migrations/0001_init/migration.sql \
+   -f server/prisma/migrations/0002_master/migration.sql -f server/prisma/migrations/0003_period/migration.sql \
+   -f server/prisma/migrations/0004_checks/migration.sql -c 'CREATE ROLE mca_runtime LOGIN' \
+   -v runtime=mca_runtime -f server/scripts/runtime.sql
+  touch "$root/schema-ready"
+fi
+if [ ! -f "$root/login.txt" ]; then
+  backend/.venv/bin/python backend/app/pipeline/sample.py "$root/sample"
+  (cd "$root/sample" && shasum -a 256 reference.pdf accounts.xlsx statements.pdf auditor.docx board.docx) > "$root/manifest"
+fi
+(cd "$root/sample" && shasum -a 256 -c ../manifest)
+export SYNTHETIC_SHA256=$(cut -d' ' -f1 "$root/manifest"|paste -sd, -)
+export LOCAL_STORAGE_PATH="$root/files" NODE_ENV=development REQUIRE_REAL_AUTH=true USE_SYNTHETIC_POC_DATA=false
+export ENABLE_LABEL_MAPPING=false CLAMSCAN_PATH='' ALLOW_ACCOUNT_REQUESTS=false
+export DATABASE_URL="postgresql://mca_runtime@localhost:56549/mca_prototype?host=$(node -p 'encodeURIComponent(process.env.PGHOST)')"
+export JWT_SECRET=$(node -p 'require("crypto").randomBytes(32).toString("hex")')
+export CORS_ORIGINS=http://127.0.0.1:4188 API_V1_PREFIX=/api/v1
+export DOTENV_CONFIG_PATH=/dev/null
+DATABASE_URL="$DATABASE_URL" npm run db:generate
+npm run build:schemas
+VITE_API_BASE=/api/v1 VITE_PILOT=true npm -w frontend run build -- --outDir "$root/ui"
+node_modules/.bin/tsx server/scripts/serve-pilot.ts

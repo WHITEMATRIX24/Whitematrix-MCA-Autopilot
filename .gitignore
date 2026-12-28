@@ -96,3 +96,6 @@ Thumbs.db
 .vscode/
 .antigravity/
 .agents/
+
+# Private synthetic pilot cluster, fixtures and local login
+.mca-pilot/

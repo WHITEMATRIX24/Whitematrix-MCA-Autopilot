@@ -10,7 +10,7 @@ export const API_BASE = (import.meta.env.VITE_API_BASE ?? "http://localhost:4000
 export const IS_OFFICE_MODE = import.meta.env.MODE !== "test" || import.meta.env.VITE_REQUIRE_LOGIN === "true" || !/^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE);
 
 export async function fetchOfficeToken(email: string, password: string): Promise<{ accessToken: string; role: string }> {
-  if (!API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Office sign-in requires an HTTPS API.");
+  if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Office sign-in requires an HTTPS API.");
   const res = await fetch(API_BASE + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.accessToken) throw new Error(data.error || "Unable to sign in.");
@@ -44,7 +44,7 @@ export const BACKEND_API_CONTRACTS: ApiContractItem[] = [
   { endpoint: "/api/v1/companies/:id/documents", method: "POST", purpose: "Upload PDF/JPG/PNG & enqueue OCR job", implemented: true },
   { endpoint: "/api/v1/companies/:id/documents/:docId/file", method: "GET", purpose: "Stream original uploaded document", implemented: true },
   { endpoint: "/api/v1/jobs/:jobId", method: "GET", purpose: "Poll async OCR/extraction job status", implemented: true },
-  { endpoint: "/api/v1/companies/:id/extraction-review", method: "GET", purpose: "DIR-12 fields & competing candidates", implemented: true },
+  { endpoint: "/api/v1/companies/:id/extraction-review", method: "GET", purpose: "AOC-4 fields & competing candidates", implemented: true },
   { endpoint: "/api/v1/filings/:id/fields/:fieldKey/review", method: "POST", purpose: "Approve / correct / reject field", implemented: true },
   { endpoint: "/api/v1/filings/:id/fields/:fieldKey/promote", method: "POST", purpose: "Save approved field to company_facts", implemented: true },
   { endpoint: "/api/v1/companies/:id/facts", method: "GET", purpose: "Verified company facts & version history", implemented: true },
@@ -134,9 +134,9 @@ interface RawServerDocument {
 
 export async function fetchCompanyDocuments(
   token: string,
-  companyId: string,
+  companyId: string,year="",
 ): Promise<DocumentRecord[]> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/documents`, {
+  const res = await fetch(`${API_BASE}/companies/${companyId}/documents?financialYear=${encodeURIComponent(year)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -417,7 +417,7 @@ export async function removeCompanyDocument(token:string, companyId:string, docu
 }
 
 export async function requestAccount(fullName:string,email:string,password:string):Promise<string>{
-  if (!API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Registration requires HTTPS.");
+  if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Registration requires HTTPS.");
   const res=await fetch(API_BASE+"/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,email,password})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok) throw new Error(data.error || "Registration failed.");

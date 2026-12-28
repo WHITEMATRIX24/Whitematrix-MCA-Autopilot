@@ -1,3 +1,4 @@
+import {recheck} from "../services/checks.js";
 import {companyAccess} from "../middleware/access.js";
 import type { Prisma } from "@prisma/client";
 import { Router } from "express";
@@ -253,6 +254,7 @@ export function createCompaniesRouter(): Router {
         }
 
         const archived = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM companies WHERE id=${companyId}::uuid FOR UPDATE`;
           const company = await tx.company.update({
             where: { id: companyId },
             data: {
@@ -274,6 +276,7 @@ export function createCompaniesRouter(): Router {
             tx,
           );
 
+          await recheck(tx,companyId,"company.archived",req.user!.sub);
           return company;
         });
 

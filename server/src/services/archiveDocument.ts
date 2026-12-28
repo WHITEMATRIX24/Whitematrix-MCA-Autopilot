@@ -1,3 +1,4 @@
+import {recheck} from "../services/checks.js";
 import { Prisma } from "@prisma/client";
 import { getFormMapping, normalizeValue } from "@mca-autopilot/schemas";
 import { prisma } from "../db/prisma.js";
@@ -12,6 +13,7 @@ export async function archiveDocument(companyId: string, documentId: string, act
     });
     if (!result.count) return false;
 
+    const doc=await tx.document.findUniqueOrThrow({where:{id:documentId}});
     const affected = await tx.extractionCandidate.findMany({
       where: { companyId, documentId },
       distinct: ["filingId", "fieldKey"],
@@ -44,6 +46,8 @@ export async function archiveDocument(companyId: string, documentId: string, act
         },
       });
     }
+    const masterSource=await tx.masterVersion.count({where:{companyId,documentId,status:"verified"}});
+    if(doc.yearLabel||masterSource)await recheck(tx,companyId,"document.archive",actorUserId,masterSource?undefined:doc.yearLabel!);
     await recordAuditEvent({ actorUserId, action:"document.archived", resourceType:"document",
       resourceId:documentId, details:{companyId} },tx);
     return true;

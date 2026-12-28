@@ -1,3 +1,4 @@
+import {Checks} from "./pages/Checks.js";
 import {Master} from "./pages/Master.js";
 import { motion } from "motion/react";
 import { Circle, Eye, EyeOff, Chrome, Github, ShieldCheck } from "lucide-react";
@@ -90,7 +91,7 @@ export default function App() {
   const [companies, setCompanies] = useState<CompanyRecord[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
   const [targetForm,setTargetForm] = useState("AOC-4");
-  const [financialYear,setFinancialYear] = useState("");
+  const [financialYear,setFinancialYear] = useState(import.meta.env.VITE_PILOT==="true"?"2025-26":"");
   const profile = getFormMapping(targetForm);
   const activeTarget = useRef({company:"",form:"",year:""});
   activeTarget.current = {company:selectedCompanyId,form:targetForm,year:financialYear};
@@ -108,8 +109,8 @@ export default function App() {
       if (!companyId) return;
       const {form,year} = activeTarget.current;
       const [docs, review, companyFacts] = await Promise.all([
-        fetchCompanyDocuments(token, companyId),
-        isFinancialYear(year) || !year ? fetchExtractionReview(token, companyId, form, year) : Promise.resolve({fields:[]}),
+        isFinancialYear(year) ? fetchCompanyDocuments(token, companyId, year) : Promise.resolve([]),
+        isFinancialYear(year) ? fetchExtractionReview(token, companyId, form, year) : Promise.resolve({fields:[]}),
         fetchCompanyFacts(token, companyId),
       ]);
       if (year !== activeTarget.current.year || form !== activeTarget.current.form || companyId !== activeTarget.current.company) return;
@@ -599,7 +600,7 @@ export default function App() {
             e.preventDefault(); setLoginError("");
             if(authPreview){setLoginError("Preview only. No account changes made.");return;}
             setLoginBusy(true);
-            try{if(authMode==="signup"){setRegistrationNotice(await requestAccount(firstName+" "+lastName,loginEmail,loginPassword));setAuthMode("login");}else{setOfficeSession(await fetchOfficeToken(loginEmail,loginPassword));}}
+            try{if(authMode==="signup"){setRegistrationNotice(await requestAccount(firstName+" "+lastName,loginEmail,loginPassword));setAuthMode("login");}else{setOfficeSession(await fetchOfficeToken(loginEmail,loginPassword));setLoginPassword("");}}
             catch(error){setLoginError(error instanceof Error?error.message:"Unable to sign in.");}
             finally{setLoginPassword("");setLoginBusy(false);}
           }}>
@@ -646,7 +647,7 @@ export default function App() {
           changeFiling={form=>{setFields([]);setFinancialYear("");setTargetForm(form)}}
           companies={companies}
           selectedCompanyId={selectedCompanyId}
-          onSelectCompany={setSelectedCompanyId}
+          onSelectCompany={id=>{if(id!==selectedCompanyId){setFields([]);setDocuments([]);setFacts([]);setSelectedCompanyId(id)}}}
           dataMode={dataMode}
           onToggleDataMode={mode => { if (!IS_OFFICE_MODE) setDataMode(mode); }}
           officeRole={IS_OFFICE_MODE ? officeSession?.role : undefined}
@@ -655,6 +656,7 @@ export default function App() {
         />
 
         <main key={activeScreen} className="work-area flex-1 overflow-y-auto">
+          {import.meta.env.VITE_PILOT==="true"&&<p className="mb-3 text-sm font-semibold">Synthetic AOC-4 pilot · Use sample files only</p>}
           {dataMode === "live" && liveError && (
             <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
               <strong>Live API Error:</strong> {liveError}
@@ -676,7 +678,7 @@ export default function App() {
           {activeScreen === "dashboard" && (
             <DashboardPage
               documents={documents.filter(d=>d.companyId===selectedCompanyId)}
-              fields={fields}
+              fields={fields.filter(f=>dataMode==="demo"||f.candidates.length||f.verifiedValue)}
               activity={activity}
               filing={dataMode==="demo"?"DIR-12":targetForm}
               onReview={id=>{setActiveDocumentId(id);navigate("extraction")}}
@@ -690,10 +692,10 @@ export default function App() {
                 <input className="ml-3 rounded border border-white/20 px-2 py-1" placeholder="2025-26"
                   value={financialYear} onChange={event=>{
                     setFields([]);
-                    setFinancialYear(event.target.value.trim());
+                    setDocuments([]);setFinancialYear(event.target.value.trim());
                   }} />
               </label>
-              {!financialYear && <p className="muted">Enter a year to begin. Leave it blank to see the latest existing review.</p>}
+              {!financialYear && <p className="muted">Choose a year to view its documents and review.</p>}
               <details className="mt-3">
                 <summary>Documents and filing steps</summary>
                 <ul className="mt-2 list-disc pl-5">{profile.requiredDocuments.map(doc=>
@@ -731,7 +733,7 @@ export default function App() {
             <CompanyDocumentsPage
               companies={companies}
               selectedCompanyId={selectedCompanyId}
-              onSelectCompany={setSelectedCompanyId}
+              onSelectCompany={id=>{if(id!==selectedCompanyId){setFields([]);setDocuments([]);setFacts([]);setSelectedCompanyId(id)}}}
               documents={documents}
               dataMode={dataMode}
               onCreateCompany={handleCreateCompany}
@@ -745,12 +747,14 @@ export default function App() {
             />
           )}
 
+          {activeScreen==="extraction" && liveToken && fields.length>0 && <Checks key={fields[0].filingId} fields={fields} token={liveToken} partner={officeSession?.role==="ca_partner"}/>}
           {activeScreen === "extraction" && (
             <ExtractionWorkspacePage
               filter={reviewFilter}
               onFilter={setReviewFilter}
               documents={documents.filter((d) => d.companyId === selectedCompanyId)}
               fields={fields}
+              accessToken={liveToken??undefined}
               activeDocumentId={activeDocumentId}
               dataMode={dataMode}
               liveError={liveError}

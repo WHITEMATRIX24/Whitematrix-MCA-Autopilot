@@ -44,6 +44,8 @@ it("does not mix companies",()=>{
 });
 
 const examples:Record<string,string> = {
+  totalAssets:"100",totalLiabilities:"60",totalEquity:"40",totalIncome:"85",totalExpenses:"55",taxExpense:"5",
+  auditFees:"10",financeCosts:"5",otherExpenses:"40",auditorOpinion:"No qualification",employeeDisclosure:"None",directorDin:"00000099",serviceCode:"998313",
   cin:"U72900MH2020PTC000001",companyName:"Test Private Limited",registeredOffice:"Example Road",
   companyEmail:"test@example.test",financialYear:"2025-26",financialYearStart:"2025-04-01",financialYearEnd:"2026-03-31",
   agmHeld:"Yes",agmDate:"2026-05-01",agmDueDate:"2026-09-30",agmExtensionGranted:"Yes",

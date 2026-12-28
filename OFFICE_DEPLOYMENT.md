@@ -1,3 +1,5 @@
+> Historical baseline. See [the AOC-4 pilot guide](AOC4_PILOT.md) for the active workflow and limitations.
+
 # MCA Autopilot — office deployment checklist
 
 The local extension automatically uses http://localhost:4000/api/v1. No API URL is entered by staff.

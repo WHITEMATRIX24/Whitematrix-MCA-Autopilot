@@ -31,45 +31,35 @@ export function sanitizeFilename(filename: string): string {
 export function detectAllowedFileType(
   buffer: Buffer,
   filename: string,
-): { fileType: AllowedFileType; mimeType: string } | null {
+): { fileType: AllowedFileType; mimeType: string; extensionMismatch?: boolean } | null {
   const ext = path.extname(filename).toLowerCase();
 
-  if (ext === ".csv" && !buffer.includes(0) && buffer.includes(44) && !buffer.subarray(0,5).equals(Buffer.from("%PDF-"))) {
-    try { new TextDecoder("utf-8",{fatal:true}).decode(buffer); } catch { return null; }
-    return {fileType:"csv",mimeType:"text/csv"};
-  }
-  if (buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50 &&
-      buffer.includes(Buffer.from("[Content_Types].xml"))) {
-    const prefix = "application/vnd.openxmlformats-officedocument.";
-    if (ext === ".docx" && buffer.includes(Buffer.from("word/document.xml")))
-      return { fileType:"docx", mimeType:prefix+"wordprocessingml.document" };
-    if (ext === ".xlsx" && buffer.includes(Buffer.from("xl/workbook.xml")))
-      return { fileType:"xlsx", mimeType:prefix+"spreadsheetml.sheet" };
-  }
-
+  // 1. Content-first signature detection (never trust extension alone)
   // PDF: %PDF-
-  if (
-    ext === ".pdf" &&
-    buffer.length >= 5 &&
-    buffer.subarray(0, 5).toString("ascii") === "%PDF-"
-  ) {
-    return { fileType: "pdf", mimeType: "application/pdf" };
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-") {
+    return {
+      fileType: "pdf",
+      mimeType: "application/pdf",
+      ...(ext && ext !== ".pdf" ? { extensionMismatch: true } : {}),
+    };
   }
 
   // JPEG: FF D8 FF
   if (
-    (ext === ".jpg" || ext === ".jpeg") &&
     buffer.length >= 3 &&
     buffer[0] === 0xff &&
     buffer[1] === 0xd8 &&
     buffer[2] === 0xff
   ) {
-    return { fileType: "jpg", mimeType: "image/jpeg" };
+    return {
+      fileType: "jpg",
+      mimeType: "image/jpeg",
+      ...(ext && ext !== ".jpg" && ext !== ".jpeg" ? { extensionMismatch: true } : {}),
+    };
   }
 
   // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
-    ext === ".png" &&
     buffer.length >= 8 &&
     buffer[0] === 0x89 &&
     buffer[1] === 0x50 &&
@@ -80,7 +70,49 @@ export function detectAllowedFileType(
     buffer[6] === 0x1a &&
     buffer[7] === 0x0a
   ) {
-    return { fileType: "png", mimeType: "image/png" };
+    return {
+      fileType: "png",
+      mimeType: "image/png",
+      ...(ext && ext !== ".png" ? { extensionMismatch: true } : {}),
+    };
+  }
+
+  // OOXML ZIP package inspection (DOCX / XLSX)
+  if (
+    buffer.length >= 4 &&
+    buffer.readUInt32LE(0) === 0x04034b50 &&
+    buffer.includes(Buffer.from("[Content_Types].xml"))
+  ) {
+    const prefix = "application/vnd.openxmlformats-officedocument.";
+    if (buffer.includes(Buffer.from("word/document.xml"))) {
+      return {
+        fileType: "docx",
+        mimeType: prefix + "wordprocessingml.document",
+        ...(ext && ext !== ".docx" ? { extensionMismatch: true } : {}),
+      };
+    }
+    if (buffer.includes(Buffer.from("xl/workbook.xml"))) {
+      return {
+        fileType: "xlsx",
+        mimeType: prefix + "spreadsheetml.sheet",
+        ...(ext && ext !== ".xlsx" ? { extensionMismatch: true } : {}),
+      };
+    }
+  }
+
+  // CSV has no magic signature; validate UTF-8 + delimiters + no NUL bytes
+  if (
+    ext === ".csv" &&
+    buffer.length > 0 &&
+    !buffer.includes(0) &&
+    buffer.includes(44)
+  ) {
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    } catch {
+      return null;
+    }
+    return { fileType: "csv", mimeType: "text/csv" };
   }
 
   return null;
@@ -94,7 +126,7 @@ export async function runMalwareScanCheck(buffer?:Buffer): Promise<MalwareScanRe
     if(test||fixture)return {configured:false,status:"clean",details:{scanner:"synthetic-only",note:"Controlled synthetic input. No AV scan performed."}};
     if(process.env.CLAMSCAN_PATH){
       const code=await new Promise<number|null>(resolve=>{
-        const child=spawn(process.env.CLAMSCAN_PATH!,["--no-summary","--alert-exceeds-max=yes","-"],{timeout:60000,stdio:["pipe","ignore","ignore"]});
+        const child=spawn(process.env.CLAMSCAN_PATH!,[...(process.env.MCA_AV_DATABASE ? ["--database="+process.env.MCA_AV_DATABASE] : []),"--no-summary","--alert-exceeds-max=yes","-"],{timeout:60000,stdio:["pipe","ignore","ignore"]});
         child.once("error",()=>resolve(null));child.once("close",resolve);
         child.stdin.on("error",()=>resolve(null));child.stdin.end(buffer);
       });

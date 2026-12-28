@@ -1,7 +1,8 @@
+import {ImportAoc,type Identity} from "./pages/ImportAoc.js";
 import {Checks} from "./pages/Checks.js";
 import {Master} from "./pages/Master.js";
 import { motion } from "motion/react";
-import { Circle, Eye, EyeOff, Chrome, Github, ShieldCheck } from "lucide-react";
+import { Circle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useRef, useCallback, useEffect, useState } from "react";
 import { attachmentStatus, formCatalog, getFormMapping, isFinancialYear, validateFormPayload } from "@mca-autopilot/schemas";
 import {
@@ -20,6 +21,7 @@ import {
   fetchServerHealth,
   promoteFieldToFact,
   submitFieldReview,
+  triggerDocumentExtraction,
   uploadCompanyDocument,
   removeCompanyDocument,
   type CreateCompanyInput,
@@ -35,7 +37,11 @@ import {
 } from "./data/syntheticDemo.js";
 import { CompanyDocumentsPage } from "./pages/CompanyDocumentsPage.js";
 import { CompanyFactsPage } from "./pages/CompanyFactsPage.js";
+import { CompanyStartPage } from "./pages/CompanyStartPage.js";
+import { CoverageDashboard } from "./pages/CoverageDashboard.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
+import { CaReviewPage } from "./pages/CaReviewPage.js";
+import { EmployeeReviewPage } from "./pages/EmployeeReviewPage.js";
 import { ExtractionWorkspacePage } from "./pages/ExtractionWorkspacePage.js";
 import type {
   ActivityLogEntry,
@@ -47,6 +53,14 @@ import type {
   VerifiedCompanyFact,
 } from "./types/workspace.js";
 
+function pilotSession(){
+ const key=location.hash.match(/^#local=([a-f0-9]{64})$/)?.[1];
+ if(key){
+ history.replaceState(null,"",location.pathname);
+ sessionStorage.setItem("mca-local",key);
+ }
+ return sessionStorage.getItem("mca-local")??"";
+}
 const DEMO_REVIEWER = "R. Kulkarni (CA Partner)";
 
 export default function App() {
@@ -55,6 +69,7 @@ export default function App() {
   const [lastName,setLastName]=useState("");
   const [registrationNotice,setRegistrationNotice]=useState("");
   const [showPassword,setShowPassword] = useState(false);
+  const pilot = import.meta.env.VITE_PILOT==="true";
   const authPreview = !IS_OFFICE_MODE && new URLSearchParams(window.location.search).get("auth") === "preview";
   const [light,setLight] = useState(()=>{
     try { return localStorage.getItem("mca-theme") !== "dark"; }
@@ -65,7 +80,7 @@ export default function App() {
     try { localStorage.setItem("mca-theme", light ? "dark" : "light"); }
     catch { /* Session-only theme when browser storage is disabled. */ }
   }
-  const [officeSession, setOfficeSession] = useState<{ accessToken: string; role: string } | null>(null);
+  const [officeSession, setOfficeSession] = useState<{ accessToken: string; role: string } | null>(()=>pilot ? {accessToken:pilotSession(),role:"ca_partner"} : null);
   const [approvalOpen,setApprovalOpen]=useState(false);
   const [pendingUsers,setPendingUsers]=useState<{id:string;email:string;fullName:string}[]>([]);
   const [approvalError,setApprovalError]=useState("");
@@ -81,7 +96,7 @@ export default function App() {
   const [loginError, setLoginError] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [reviewFilter,setReviewFilter] = useState<ReviewFilter>("all");
-  const [activeScreen, setActiveScreen] = useState<AppScreen>("dashboard");
+  const [activeScreen, setActiveScreen] = useState<AppScreen>(pilot ? "documents" : "select");
   const [dataMode, setDataMode] = useState<DataMode>("live");
   const [liveApiConnected, setLiveApiConnected] = useState(false);
   const [liveToken, setLiveToken] = useState<string | null>(null);
@@ -263,37 +278,51 @@ export default function App() {
     }
   }
 
-  async function handleUploadDocument(file: File, docType: string) {
+  async function importForm(file:File,data:Identity){
+    if(!liveToken)throw Error("Local connection unavailable.");
+    let company=companies.find(c=>c.cin===data.cin);
+    if(!company){
+      const {year,...identity}=data;
+      company=await createCompany(liveToken,{...identity,financialYearEnd:"03-31"});
+      setCompanies(prev=>[company!,...prev]);
+    }
+    setFields([]);setDocuments([]);setFacts([]);setActiveDocumentId(null);
+    setSelectedCompanyId(company.id);setFinancialYear(data.year);
+    await handleUploadDocument(file,"previous_roc_filing",company.id,data.year);
+    if(activeTarget.current.company===company.id&&activeTarget.current.year===data.year)navigate("extraction");
+  }
+  async function handleUploadDocument(file: File, docType: string, companyId=selectedCompanyId,year=financialYear) {
     if (dataMode === "live") {
-      if (!liveToken || !selectedCompanyId) return;
-      if (profile.financialYearRequired && !isFinancialYear(financialYear)) {
+      if (!liveToken || !companyId) return;
+      if (profile.financialYearRequired && !isFinancialYear(year)) {
         throw new Error("Select a financial year before uploading.");
       }
       setLiveError(null);
       try {
         const { documentId, jobId } = await uploadCompanyDocument(
           liveToken,
-          selectedCompanyId,
+          companyId,
           file,
           docType,
           targetForm,
-          profile.financialYearRequired ? financialYear : "",
+          profile.financialYearRequired ? year : "",
         );
-        setActiveDocumentId(documentId);
-        await refreshLiveCompanyData(liveToken, selectedCompanyId);
+        if(activeTarget.current.company===companyId && activeTarget.current.year===year)setActiveDocumentId(documentId);
+        await refreshLiveCompanyData(liveToken, companyId);
 
         // Poll real ProcessingJob until completed or failed
         for (let i = 0; i < 300; i += 1) {
           await new Promise((r) => setTimeout(r, 800));
           const job = await fetchJobStatus(liveToken, jobId);
-          if (job.status === "completed" || job.status === "failed" || i === 299) await refreshLiveCompanyData(liveToken, selectedCompanyId);
+          if (job.status === "completed" || job.status === "failed" || i === 299) await refreshLiveCompanyData(liveToken, companyId);
           if (job.status === "completed") {
-            if (activeTarget.current.company === selectedCompanyId && job.resultSummary?.formType) {
+            if (activeTarget.current.company === companyId && activeTarget.current.year===year && job.resultSummary?.formType) {
               setTargetForm(job.resultSummary.formType);
               setFinancialYear(job.resultSummary.financialYear ?? "");
             }
             break;
           }
+          if(i===299 && job.status!=="failed")throw Error("Still processing. Reopen Documents to check progress.");
           if (job.status === "failed") {
             throw new Error(job.errorMessage ?? "Document OCR/extraction failed.");
           }
@@ -344,8 +373,26 @@ export default function App() {
     });
   }
 
-  function handleTriggerExtraction(documentId: string) {
-    if (dataMode === "live") return;
+  async function handleTriggerExtraction(documentId: string) {
+    if (dataMode === "live") {
+      if (!liveToken || !selectedCompanyId) return;
+      setLiveError(null);
+      try {
+        const { jobId } = await triggerDocumentExtraction(liveToken, selectedCompanyId, documentId);
+        await refreshLiveCompanyData(liveToken, selectedCompanyId);
+        for (let i = 0; i < 300; i += 1) {
+          await new Promise((r) => setTimeout(r, 800));
+          const job = await fetchJobStatus(liveToken, jobId);
+          if (job.status === "completed" || job.status === "failed" || i === 299) {
+            await refreshLiveCompanyData(liveToken, selectedCompanyId);
+            break;
+          }
+        }
+      } catch (err) {
+        setLiveError(err instanceof Error ? err.message : "Extraction retry failed.");
+      }
+      return;
+    }
     setDocuments((prev) =>
       prev.map((d) =>
         d.id === documentId ? { ...d, processingStatus: "awaiting_review" } : d,
@@ -366,7 +413,7 @@ export default function App() {
       const field = fields.find((f) => f.id === fieldId);
       if (!field) return;
       await submitFieldReview(liveToken, field.filingId, field.fieldKey, {
-        action: "approve",
+        action: "select",
         candidateId,
       });
       await refreshLiveCompanyData(liveToken, selectedCompanyId);
@@ -574,8 +621,9 @@ export default function App() {
 
   const companyFacts = facts.filter((f) => f.companyId === selectedCompanyId);
   const conflictCount = fields.filter((f) => f.validationStatus === "conflict").length;
-  const awaitingReviewCount = fields.filter((f) => f.reviewStatus === "pending").length;
+  const awaitingReviewCount = fields.filter(f => f.reviewStatus==="pending" && (f.candidates.length || f.validationStatus==="conflict")).length;
 
+  if(pilot && (!officeSession?.accessToken || (!liveToken && liveError)))return <main className="p-10"><h1 className="text-2xl">MCA Autopilot</h1><p>Open the private launcher in the project folder to access your local companies and documents.</p><code>.mca-pilot/Open MCA.html</code>{liveError&&<p>{liveError}</p>}</main>;
   if ((IS_OFFICE_MODE && !officeSession) || authPreview) return (
     <main className="aurora-auth flex min-h-screen w-full selection:bg-white/30 p-2 transition-all duration-500 lg:h-screen lg:overflow-hidden lg:p-4">
       <section className="relative hidden lg:flex w-[52%] flex-col items-center justify-end pb-32 px-12 rounded-3xl overflow-hidden shadow-2xl h-full">
@@ -595,7 +643,6 @@ export default function App() {
           <div className="flex items-center gap-2 text-sm text-[#ffffff]"><ShieldCheck size={18}/> WHITEMATRIX · MCA AUTOPILOT</div>
           <div><h2 className="text-3xl font-medium tracking-tight">{authMode==="signup"?"Create New Profile":"Welcome back"}</h2><p className="mt-2 text-white/40 text-sm">{authMode==="signup"?"Set up your CA firm workspace.":"Sign in to your office filing workspace."}</p></div>
           {authPreview && <p className="text-xs text-[#ffffff]">Design preview · no account will be created.</p>}
-          {authMode==="signup" && <><div className="grid grid-cols-2 gap-4"><SocialButton icon={<Chrome size={18}/>} label="Google"/><SocialButton icon={<Github size={18}/>} label="GitHub"/></div><div className="relative flex items-center justify-center"><div className="absolute w-full border-t border-white/10"/><span className="relative bg-[#000000] px-4 text-xs font-medium text-white/40 uppercase tracking-widest">Or</span></div></>}
           <form className="space-y-4" onSubmit={async e=>{
             e.preventDefault(); setLoginError("");
             if(authPreview){setLoginError("Preview only. No account changes made.");return;}
@@ -651,12 +698,18 @@ export default function App() {
           dataMode={dataMode}
           onToggleDataMode={mode => { if (!IS_OFFICE_MODE) setDataMode(mode); }}
           officeRole={IS_OFFICE_MODE ? officeSession?.role : undefined}
-          onSignOut={IS_OFFICE_MODE ? () => { setApprovalOpen(false); setPendingUsers([]); setOfficeSession(null); setLiveToken(null); setLiveApiConnected(false); setLoginError(""); setStatusNotice(null); } : undefined}
+          onSignOut={IS_OFFICE_MODE && !pilot ? () => { setApprovalOpen(false); setPendingUsers([]); setOfficeSession(null); setLiveToken(null); setLiveApiConnected(false); setLoginError(""); setStatusNotice(null); } : undefined}
           liveApiConnected={liveApiConnected}
         />
 
         <main key={activeScreen} className="work-area flex-1 overflow-y-auto">
-          {import.meta.env.VITE_PILOT==="true"&&<p className="mb-3 text-sm font-semibold">Synthetic AOC-4 pilot · Use sample files only</p>}
+          {pilot&&<div className="mb-4 flex gap-3 flex-wrap items-center">
+            <button className="quiet" onClick={()=>navigate("documents")}>Companies &amp; documents</button>
+            <button className="quiet" onClick={()=>navigate("master")}>Company profile</button>
+            <button className="quiet" onClick={()=>navigate("extraction")}>Review fields</button>
+            <span className="muted ml-auto">Local workspace</span>
+          </div>}
+          {pilot&&liveToken&&activeScreen==="documents"&&<ImportAoc token={liveToken} companies={companies} save={importForm}/>}
           {dataMode === "live" && liveError && (
             <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
               <strong>Live API Error:</strong> {liveError}
@@ -687,7 +740,7 @@ export default function App() {
           )}
 
           {dataMode === "live" && profile.financialYearRequired && ["documents","extraction"].includes(activeScreen) && (
-            <section className="ledger p-5 mb-5">
+            <section className="ledger p-4 mb-4">
               <label className="block text-sm">Financial year
                 <input className="ml-3 rounded border border-white/20 px-2 py-1" placeholder="2025-26"
                   value={financialYear} onChange={event=>{
@@ -729,10 +782,44 @@ export default function App() {
               </ul>
             </section>)}
           </details>}
+          {activeScreen === "select" && (
+            <CompanyStartPage
+              companies={companies}
+              selectedCompanyId={selectedCompanyId}
+              financialYear={financialYear}
+              token={liveToken}
+              onContinue={(companyId, fy, created) => {
+                if (created) {
+                  setCompanies((prev) =>
+                    prev.some((c) => c.id === created.id) ? prev : [...prev, created],
+                  );
+                }
+                setFields([]);
+                setDocuments([]);
+                setFacts([]);
+                setSelectedCompanyId(companyId);
+                setFinancialYear(fy);
+                navigate("documents");
+              }}
+              onCompanyRemoved={(removedId) => {
+                setCompanies((prev) => {
+                  const remaining = prev.filter((c) => c.id !== removedId);
+                  if (selectedCompanyId === removedId) {
+                    setSelectedCompanyId(remaining[0]?.id ?? "");
+                    setFields([]);
+                    setDocuments([]);
+                    setFacts([]);
+                  }
+                  return remaining;
+                });
+              }}
+            />
+          )}
           {activeScreen === "documents" && (
             <CompanyDocumentsPage
               companies={companies}
               selectedCompanyId={selectedCompanyId}
+              financialYear={financialYear}
               onSelectCompany={id=>{if(id!==selectedCompanyId){setFields([]);setDocuments([]);setFacts([]);setSelectedCompanyId(id)}}}
               documents={documents}
               dataMode={dataMode}
@@ -744,10 +831,11 @@ export default function App() {
                 setActiveDocumentId(docId);
                 navigate("extraction");
               }}
+              onProceedToExtraction={() => navigate("extraction")}
             />
           )}
 
-          {activeScreen==="extraction" && liveToken && fields.length>0 && <Checks key={fields[0].filingId} fields={fields} token={liveToken} partner={officeSession?.role==="ca_partner"}/>}
+
           {activeScreen === "extraction" && (
             <ExtractionWorkspacePage
               filter={reviewFilter}
@@ -762,19 +850,6 @@ export default function App() {
               onApproveField={(id, candId) => {
                 void handleApproveField(id, candId).catch(err => setLiveError(err.message));
               }}
-              onBulkApprove={dataMode === "live" && liveToken ? async (ids) => {
-                const token = liveToken;
-                const target = selectedCompanyId;
-                let passed = 0;
-                let failed = 0;
-                for (const id of ids) {
-                  const f = fields.find(x=>x.id===id);
-                  if (!f || activeTarget.current.company !== target || activeTarget.current.form !== targetForm || activeTarget.current.year !== financialYear) {failed++; continue;}
-                  try { await submitFieldReview(token,f.filingId,f.fieldKey,{action:"approve"}); passed++; } catch { failed++; }
-                }
-                await refreshLiveCompanyData(token,target);
-                return passed+" approved; "+failed+" not approved. Review remaining fields individually.";
-              } : undefined}
               onCorrectField={(id, val) => {
                 void handleCorrectField(id, val).catch(err => setLiveError(err.message));
               }}
@@ -787,7 +862,34 @@ export default function App() {
             />
           )}
 
+          {activeScreen==="extraction" && liveToken && fields.length>0 && <Checks refresh={()=>refreshLiveCompanyData(liveToken,selectedCompanyId)} key={fields[0].filingId} fields={fields} token={liveToken} partner={officeSession?.role==="ca_partner"}/>}
           {activeScreen==="master" && (liveToken && selectedCompanyId && officeSession ? <Master key={selectedCompanyId} company={selectedCompanyId} token={liveToken} role={officeSession.role} select={year=>{setFields([]);setFinancialYear(year);navigate("documents")}}/> : <p>Select or add a company under Upload documents.</p>)}
+          {activeScreen === "employee_review" && (
+            <EmployeeReviewPage
+              token={liveToken}
+              company={companies.find((c) => c.id === selectedCompanyId) ?? null}
+              financialYear={financialYear}
+              documents={documents.filter((d) => d.companyId === selectedCompanyId)}
+              onRefresh={() => {
+                if (liveToken && selectedCompanyId) {
+                  void refreshLiveCompanyData(liveToken, selectedCompanyId);
+                }
+              }}
+            />
+          )}
+          {activeScreen === "ca_review" && (
+            <CaReviewPage
+              token={liveToken}
+              userRole={officeSession?.role ?? "employee"}
+            />
+          )}
+          {activeScreen === "coverage" && (
+            <CoverageDashboard
+              token={liveToken}
+              companyId={selectedCompanyId}
+              financialYear={financialYear}
+            />
+          )}
           {activeScreen === "facts" && (
             <CompanyFactsPage
               facts={companyFacts}
@@ -804,9 +906,6 @@ export default function App() {
 export { App };
 function StepItem({number,text,active=false}:{number:number;text:string;active?:boolean}){
   return <div className={"flex items-center gap-3 rounded-xl p-3 text-sm "+(active?"bg-[#ffffff] text-[#111111] border border-[#ffffff]":"bg-[#1a1a1a] text-white")}><span className={"grid place-items-center rounded-full w-7 h-7 "+(active?"bg-[#111111] text-white":"bg-white/10 text-white/40")}>{number}</span>{text}</div>;
-}
-function SocialButton({icon,label}:{icon:React.ReactNode;label:string}){
-  return <button type="button" disabled title="Social sign-in is not configured" className="flex items-center justify-center gap-2 h-12 bg-[#000000] border border-white/10 rounded-xl hover:bg-white/5 opacity-50 cursor-not-allowed">{icon}{label}</button>;
 }
 function InputGroup({label,placeholder,type,value,onChange,minLength}:{label:string;placeholder:string;type:string;value?:string;onChange?:(v:string)=>void;minLength?:number}){
   return <label className="block space-y-2"><span className="text-sm font-medium text-white">{label}</span><input required type={type} placeholder={placeholder} value={value} onChange={e=>onChange?.(e.target.value)} minLength={minLength} className="block w-full bg-[#1a1a1a] border-none rounded-xl h-11 px-4 pr-10 text-white placeholder:text-white/20 focus:ring-2 focus:ring-[#ffffff]/40 outline-none"/></label>;

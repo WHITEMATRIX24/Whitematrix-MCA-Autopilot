@@ -44,10 +44,9 @@ it("gates approval on checks, partner role and exact revision, then shows histor
     await render(true);
     expect(container.querySelector("button")?.disabled).toBe(true);
     revision.automated = [];
-    revision.pending = ["totalAssets"];
+    revision.pending = ["companyName"];
     await render(true);
-    expect(container.querySelector("button")?.disabled).toBe(true);
-    revision.pending = [];
+    expect(container.querySelector("button")?.disabled).toBe(false);
     await render(false);
     expect(container.querySelector("button")).toBeNull();
     await render(true);

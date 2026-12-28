@@ -69,17 +69,13 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
       expect(before.automated).toEqual([]);
       expect(before.pending.length).toBeGreaterThan(10);
       expect(before.snapshot.values.membershipNumber).toBe("123456");
+      await expect(approve(before.revision - 1)).rejects.toThrow("409");
+      const approved = await approve(before.revision);
+      expect(approved.pending).toEqual([]);
+      expect(approved.snapshot.values).toEqual(before.snapshot.values);
+      expect([...approved.snapshot.acceptedTogether].sort()).toEqual([...before.pending].sort());
+      expect(approved.revision).toBe(before.revision + 1);
       await expect(approve(before.revision)).rejects.toThrow("409");
-      for (const field of fields.filter((f: any) => f.selectedCandidateId)) {
-        await call(path + "/fields/" + field.fieldKey + "/review", {
-          action: "approve",
-          candidateId: field.selectedCandidateId,
-        });
-      }
-      const ready = (await state()).current;
-      expect(ready.pending).toEqual([]);
-      await expect(approve(before.revision)).rejects.toThrow("409");
-      const approved = await approve(ready.revision);
       expect((await review()).filing.status).toBe("approved");
       await edit("12500000.01");
       const invalid = await state();

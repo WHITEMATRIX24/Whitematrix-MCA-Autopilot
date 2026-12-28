@@ -12,6 +12,7 @@ import { StatusBadge } from "../components/ui/StatusBadge.js";
 interface CompanyDocumentsPageProps {
   companies: CompanyRecord[];
   selectedCompanyId: string;
+  financialYear?: string;
   onSelectCompany: (companyId: string) => void;
   documents: DocumentRecord[];
   dataMode: DataMode;
@@ -20,7 +21,22 @@ interface CompanyDocumentsPageProps {
   onTriggerExtraction: (documentId: string) => void;
   onRemoveDocument?: (id:string)=>Promise<void>;
   onOpenInReview: (documentId: string) => void;
+  onProceedToExtraction?: () => void;
 }
+
+const GUIDE_CATEGORIES: Array<{
+  key: string;
+  label: string;
+  required: boolean;
+  matchLabels: string[];
+}> = [
+  { key: "financial_statement", label: "Financial statements", required: true, matchLabels: ["financial_statement"] },
+  { key: "trial_balance_schedule", label: "Excel trial balance & schedules", required: false, matchLabels: ["trial_balance_schedule"] },
+  { key: "auditor_report", label: "Auditor's report", required: true, matchLabels: ["auditor_report"] },
+  { key: "board_report", label: "Board's report", required: true, matchLabels: ["board_report"] },
+  { key: "previous_roc_filing", label: "Previous AOC-4 (if available)", required: false, matchLabels: ["previous_roc_filing", "signed_reference"] },
+  { key: "supporting", label: "Additional supporting documents", required: false, matchLabels: ["agm_notice", "board_resolution", "director_appointment", "shareholding_pattern"] },
+];
 
 const ACCEPTED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx", ".csv"];
 
@@ -33,7 +49,7 @@ function formatBytes(bytes: number): string {
 export function CompanyDocumentsPage({
   companies,
   selectedCompanyId,
-
+  financialYear,
   documents,
   dataMode,
   onCreateCompany,
@@ -41,6 +57,7 @@ export function CompanyDocumentsPage({
   onTriggerExtraction,
   onRemoveDocument,
   onOpenInReview,
+  onProceedToExtraction,
 }: CompanyDocumentsPageProps) {
 
   const dialog = useRef<HTMLDialogElement>(null);
@@ -93,8 +110,18 @@ export function CompanyDocumentsPage({
 
   return <div className="desk">
     <div className="heading">
-      <h1>Documents</h1>
-      <button className="quiet" onClick={()=>setIsAddModalOpen(true)}><Plus size={15}/> Add Company</button>
+      <div>
+        {financialYear && <p className="today">FY {financialYear} · Step 2</p>}
+        <h1>Documents</h1>
+      </div>
+      <div className="flex items-center gap-2">
+        <button className="quiet" onClick={()=>setIsAddModalOpen(true)}><Plus size={15}/> Add Company</button>
+        {onProceedToExtraction && companyDocs.length > 0 && (
+          <button className="action" onClick={onProceedToExtraction}>
+            Extract & Map Data <ArrowRight size={15}/>
+          </button>
+        )}
+      </div>
     </div>
     <dialog ref={dialog} className="remove-dialog" aria-labelledby="remove-title"
       onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setRemoving(null)}>
@@ -115,12 +142,15 @@ export function CompanyDocumentsPage({
         onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setIsDragging(false)}} onDrop={onDrop}>
         <div className="papers" aria-hidden="true"><i/><i/><i><UploadCloud size={27} strokeWidth={1.5}/></i></div>
         <div className="relative">
-          <h2>{isDragging?"Release to upload":"Drop documents here"}</h2>
+          <h2>{isDragging?"Release to upload":"Drop supporting documents here"}</h2>
+          <p className="muted">For {selectedCompany.name}</p>
           <p className="muted">PDF, JPG, PNG, Word, Excel or CSV · 25 MB per file</p>
+          <p className="muted">Auto-detect keeps recognised signed AOC-4 and Board forms separate for comparison. Expand a file to see its evidence.</p>
           <select className="classification" aria-label="Document category" value={docType} onChange={e=>setDocType(e.target.value)}>
             <option value="unclassified">Auto-detect type</option>
             <option value="board_resolution">Board resolution</option>
-            <option value="dir2_consent">DIR-2 consent</option>
+            <option value="previous_roc_filing">AOC-4 as input</option>
+            <option value="signed_reference">Signed form · compare only</option>
             <option value="financial_statement">Financial statements</option>
             <option value="shareholding_pattern">Shareholding pattern</option>
             <option value="agm_notice">AGM notice</option>
@@ -129,12 +159,38 @@ export function CompanyDocumentsPage({
         <label className="action relative">
           {queueNote?<LoaderCircle className="animate-spin" size={16}/>:<Plus size={17}/>}
           {queueNote?"Processing":"Choose files"}
-          <input type="file" className="sr-only" multiple={dataMode==="live"} disabled={!!queueNote}
+          <input type="file" className="sr-only" multiple disabled={!!queueNote}
             accept={ACCEPTED_EXTENSIONS.join(",")} onChange={e=>{void handleFiles(e.target.files);e.target.value=""}}/>
         </label>
       </section>
       {queueNote && <p role="status" className="mt-3 text-sm text-teal-300">{queueNote}</p>}
       {uploadError && <p role="alert" className="mt-3 text-sm text-rose-300">{uploadError}</p>}
+      <section aria-label="Document checklist" className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {GUIDE_CATEGORIES.map(cat => {
+          const present = companyDocs.some(d => {
+            const labels = d.detectedLabels?.length ? d.detectedLabels : [d.docType];
+            if (cat.key === "trial_balance_schedule" && ["xlsx", "csv"].includes(d.fileType)) return true;
+            return labels.some(l => cat.matchLabels.includes(l));
+          });
+          return (
+            <div
+              key={cat.key}
+              className={`rounded-lg border px-3 py-2 text-xs ${
+                present
+                  ? "border-teal-300 bg-teal-50/70 text-teal-900"
+                  : cat.required
+                    ? "border-amber-300 bg-amber-50/70 text-amber-900"
+                    : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              <div className="font-medium">{cat.label}</div>
+              <div className="mt-0.5 text-[11px] opacity-80">
+                {present ? "Uploaded" : cat.required ? "Missing (required)" : "Optional / conditional"}
+              </div>
+            </div>
+          );
+        })}
+      </section>
       <h2 className="list-title">Uploaded files <span>{companyDocs.length}</span></h2>
       <div className="ledger">
         {!companyDocs.length && <p className="muted p-7 text-center">Your uploaded files will appear here.</p>}
@@ -145,12 +201,29 @@ export function CompanyDocumentsPage({
             <div className={"file-icon "+(sheet?"sheet":doc.fileType)}><Icon size={19}/></div>
             <details className="min-w-0 flex-1">
               <summary title={doc.filename}><div className="truncate">{doc.filename}</div>
-                <small>{doc.docType.replaceAll("_"," ")} · {formatBytes(doc.fileSizeBytes)} · {doc.pageCount} {doc.pageCount===1?"page":"pages"}</small>
+                <small>
+                  {(doc.detectedLabels?.length ? doc.detectedLabels.join(", ") : doc.docType).replaceAll("_"," ")}
+                  {" · "}{(doc.detectedFormat ?? doc.fileType).replaceAll("_"," ").toUpperCase()}
+                  {" · "}{formatBytes(doc.fileSizeBytes)} · {doc.pageCount} {doc.pageCount===1?"page":"pages"}
+                  {doc.requiresManualConfirmation ? " · Manual confirmation needed" : ""}
+                </small>
               </summary>
+              {doc.supportingEvidence?.length ? <section className="my-3 max-h-80 overflow-y-auto text-sm">
+                <strong>{doc.docType==="signed_reference" ? "Signed comparison only" : "Additional source evidence"}</strong>
+                {doc.supportingEvidence.map((row,i)=><div className="py-2 break-words" key={i}>
+                  <b>{row.key.replace(/([a-z])([A-Z])/g,"$1 $2")}</b> · {row.value}
+                  <div className="muted">{row.source}</div>
+                </div>)}
+              </section> : null}
               <p className="muted break-all">{doc.filename} · Uploaded by {doc.uploadedBy} · Scan {doc.scanStatus}</p>
             </details>
             <div className="file-state"><StatusBadge status={doc.processingStatus}/>
-              {["infected","error"].includes(doc.scanStatus)&&<StatusBadge status={doc.scanStatus}/>}</div>
+              {["infected","error"].includes(doc.scanStatus)&&<StatusBadge status={doc.scanStatus}/>}
+              {doc.processingStatus === "failed" && doc.errorMessage && (
+                <div className="text-[11px] text-red-600 dark:text-red-400 max-w-[260px] text-right mt-1">
+                  {doc.errorMessage}
+                </div>
+              )}</div>
             {["failed","uploaded"].includes(doc.processingStatus)&&<button className="quiet" onClick={()=>onTriggerExtraction(doc.id)}>Extract</button>}
             <button className="review-link" aria-label={"Review "+doc.filename} onClick={()=>onOpenInReview(doc.id)}><span>Review</span><ArrowRight size={15}/></button>
             {onRemoveDocument && <button className="remove-file" title="Remove document" aria-label={"Remove "+doc.filename}

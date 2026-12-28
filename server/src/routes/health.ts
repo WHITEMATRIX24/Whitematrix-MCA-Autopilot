@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { checkDatabaseHealth } from "../db/prisma.js";
 import { loadConfig } from "../config/env.js";
+import { getAiStatus } from "../services/aiService.js";
 
 export function createHealthRouter(
   dbHealthCheck: () => Promise<{ ok: boolean; detail: string }> = checkDatabaseHealth,
@@ -22,6 +23,7 @@ export function createHealthRouter(
       database: db.ok ? "ok" : "error",
       databaseDetail: db.ok ? "connected" : "Database connection unavailable",
       supportedForms: ["AOC-4"],
+      ai: getAiStatus(),
       timestamp: new Date().toISOString(),
     });
   });

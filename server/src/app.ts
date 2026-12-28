@@ -7,6 +7,8 @@ import { loadConfig } from "./config/env.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAutofillRouter } from "./routes/autofill.js";
 import { createCompaniesRouter } from "./routes/companies.js";
+import { createCoverageRouter } from "./routes/coverage.js";
+import { createCaApprovalRouter } from "./routes/caApproval.js";
 import { createDocumentsRouter } from "./routes/documents.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createReviewRouter } from "./routes/review.js";
@@ -31,7 +33,20 @@ export function createApp(deps: AppDependencies = {}) {
       ? new SyntheticPocDataProvider()
       : new PrismaAutofillDataProvider());
 
-  app.use(helmet());
+  const isProd = config.nodeEnv === "production";
+  app.use(
+    helmet({
+      // Only enforce HTTPS upgrade/HSTS in production; local HTTP loopback (127.0.0.1:4188)
+      // fails to load JS/CSS in Safari when upgrade-insecure-requests is sent.
+      hsts: isProd,
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          upgradeInsecureRequests: isProd ? [] : null,
+        },
+      },
+    }),
+  );
   app.use((_req,res,next)=>{res.set("Cache-Control","no-store");next();});
   app.use(
     cors({
@@ -59,6 +74,8 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(config.apiV1Prefix, checksRouter());
   app.use(config.apiV1Prefix, createDocumentsRouter());
   app.use(config.apiV1Prefix, createReviewRouter());
+  app.use(config.apiV1Prefix, createCoverageRouter());
+  app.use(config.apiV1Prefix, createCaApprovalRouter());
 
   return app;
 }

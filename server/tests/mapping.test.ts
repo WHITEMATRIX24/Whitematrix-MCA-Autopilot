@@ -15,13 +15,13 @@ it("accepts only evidence indexes and known financial labels", async () => {
           { message: { content: JSON.stringify({ matches: [match] }) } },
         ],
       });
-    expect((await suggest(["Gross income"], send)).size).toBe(size);
+    expect((await suggest(["Gross income"], send, { dataClassification: "synthetic" })).size).toBe(size);
   }
   expect(
     (
       await suggest(["Gross income"], async () => {
         throw Error();
-      })
+      }, { dataClassification: "synthetic" })
     ).size,
   ).toBe(0);
 });

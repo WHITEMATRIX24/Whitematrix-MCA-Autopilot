@@ -1,11 +1,35 @@
-import express from "express";
 import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import dotenv from "dotenv";
+import express from "express";
+import { signJwt } from "../src/middleware/auth.js";
 import { once } from "node:events";
-import { join } from "node:path";
-import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Load only allowlisted AI settings from server/.env so pilot DB/JWT/port stay isolated.
+const serverEnvPath = resolve(dirname(fileURLToPath(import.meta.url)), "../.env");
+if (existsSync(serverEnvPath)) {
+  const parsed = dotenv.parse(readFileSync(serverEnvPath));
+  const aiKeys = [
+    "AI_PROVIDER",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
+    "ALLOW_EXTERNAL_AI",
+  ] as const;
+  for (const key of aiKeys) {
+    if (process.env[key] === undefined && parsed[key] !== undefined && parsed[key].trim() !== "") {
+      process.env[key] = parsed[key];
+    }
+  }
+}
+
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/db/prisma.js";
-import { hashPassword } from "../src/services/passwordService.js";
+
 import { pilot } from "./pilot.js";
 
 const root = join(process.cwd(), ".mca-pilot");
@@ -15,54 +39,60 @@ const [db] = await prisma.$queryRaw<
  AND current_user='mca_runtime' AND NOT has_table_privilege('filing_checks','UPDATE,DELETE,TRUNCATE') AS ok`;
 if (!db.ok || process.env.PGHOST !== root)
   throw Error("Private pilot cluster required");
-const app = createApp();
+// This entry point is used only for the private loopback database.
+const email = "partner@example.test";
+const actor = await prisma.user.upsert({
+  where: { email },
+  update: {},
+  create: {
+    email,
+    role: "ca_partner",
+    fullName: "Synthetic CA",
+    hashedPassword: "disabled",
+  },
+});
+if (!actor.isActive || actor.role !== "ca_partner")
+  throw Error("Invalid pilot identity");
+const secret = randomBytes(32).toString("hex");
+const app = express();
+app.use((req, res, next) => {
+  if (
+    req.headers.host !== "127.0.0.1:4188" ||
+    (req.headers.origin && req.headers.origin !== "http://127.0.0.1:4188") ||
+    (req.headers["sec-fetch-site"] === "cross-site" &&
+      !(req.method === "GET" && req.path === "/"))
+  ) {
+    res.sendStatus(403);
+    return;
+  }
+  if (req.path.startsWith("/api/") && req.path !== "/api/v1/health") {
+    if (req.headers.authorization !== "Bearer " + secret) {
+      res.sendStatus(401);
+      return;
+    }
+    req.headers.authorization =
+      "Bearer " + signJwt({ sub: actor.id, email, role: "ca_partner" }, 60);
+  }
+  next();
+});
+app.use("/api/v1/auth", (_req, res) => {
+  res.sendStatus(404);
+});
+app.use(createApp());
 app.use(express.static(join(root, "ui")));
 const server = app.listen(4188, "127.0.0.1");
 await once(server, "listening");
 try {
-  const email = "partner@example.test",
-    file = join(root, "login.txt");
-  if (!(await prisma.user.findUnique({ where: { email } }))) {
-    const password = randomBytes(20).toString("base64url");
-    await writeFile(file, email + "\n" + password + "\n", {
-      mode: 0o600,
-      flag: "wx",
-    });
-    await prisma.user.create({
-      data: {
-        email,
-        role: "ca_partner",
-        fullName: "Synthetic CA",
-        hashedPassword: await hashPassword(password),
-      },
-    });
-  }
-  const password = (await readFile(file, "utf8")).trim().split("\n")[1];
   const base = "http://127.0.0.1:4188/api/v1";
-  const login = await fetch(base + "/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!login.ok) throw Error("Local sign-in failed");
-  const { accessToken } = (await login.json()) as { accessToken: string };
+  const accessToken = secret;
   if (!(await prisma.company.count()))
     await pilot(base, accessToken, join(root, "sample"));
-  const filing = await prisma.filing.findFirstOrThrow({
-    where: { formType: "AOC-4" },
-    include: { checks: { take: 1, orderBy: { revision: "desc" } } },
-  });
-  console.log(
-    "Pilot ready at http://127.0.0.1:4188 · credentials in .mca-pilot/login.txt",
+  await writeFile(
+    join(root, "Open MCA.html"),
+    `<!doctype html><meta name="referrer" content="no-referrer"><title>MCA Autopilot</title><script>location.replace("http://127.0.0.1:4188/#local=${secret}")</script>`,
+    { mode: 0o600 },
   );
-  console.log(
-    "Documents",
-    await prisma.document.count(),
-    "revision",
-    filing.checks[0].revision,
-    "issues",
-    filing.checks[0].automated,
-  );
+  console.log("Open .mca-pilot/Open MCA.html to start your private session.");
 } catch (error) {
   server.close();
   await prisma.$disconnect();

@@ -1,4 +1,5 @@
 """One isolated process per document. Read bounded input, emit evidence, no DB access."""
+from datetime import date, datetime
 import io
 import json
 import re
@@ -7,12 +8,28 @@ import zipfile
 from decimal import Decimal
 from defusedxml.ElementTree import fromstring
 
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from statements import comparative, extract_trial_balance
+from report_evidence import report
+from inventory import bind, schedules, report_notes
+
 MONEY = {
+    "audit fee":"auditFees", "employee benefits expense":"employeeBenefits",
+    "employee benefit expenses":"employeeBenefits","employee benefits expenses":"employeeBenefits",
+    "depreciation and amortization expense":"depreciationExpense",
+    "depreciation and amortisation expense":"depreciationExpense",
+    "payment to auditors":"auditorPayments","payments to auditors":"auditorPayments",
+    "cost of materials consumed":"materialsConsumed","purchases of stock in trade":"stockPurchases",
+    "changes in inventories":"inventoryChange","managerial remuneration":"managerialRemuneration",
+    "insurance expenses":"insuranceExpense","power and fuel":"powerFuel",
+    "finance cost":"financeCosts","profit/(loss) for the year":"profitAfterTax",
     "total assets": "totalAssets", "total liabilities": "totalLiabilities",
     "total equity": "totalEquity", "total income": "totalIncome",
     "total expenses": "totalExpenses", "tax expense": "taxExpense",
     "profit after tax": "profitAfterTax", "turnover": "turnover",
-    "audit fees": "auditFees", "finance costs": "financeCosts",
+    "audit fees": "auditFees", "statutory audit fees": "auditFees", "statutory audit fee": "auditFees",
+    "finance costs": "financeCosts",
     "other expenses": "otherExpenses",
 }
 LABELS = {**MONEY, "auditor opinion": "auditorOpinion", "director din": "directorDin",
@@ -38,6 +55,27 @@ def amount(value, unit):
     return format(number, "f")
 
 
+def period_label(value):
+    if isinstance(value, date):
+        if (value.month,value.day)!=(3,31):
+            return None
+        end=value.year
+    else:
+        text=str(value).strip()
+        period=re.fullmatch(r"(?:FY\s*)?(\d{4})\s*[-–/]\s*(\d{2}|\d{4})",text,re.I)
+        if period:
+            start,last=period.groups()
+            end=int(start)+1
+            if str(end)[-len(last):]!=last:
+                return None
+        else:
+            match=re.fullmatch(r"(?:(?:as at|as on|year ended)\s+)?31[./-]03[./-](\d{4})",text,re.I)
+            if not match:
+                return None
+            end=int(match.group(1))
+    return f"{end-1}-{end%100:02}"
+
+
 def extract(kind, year, stream):
     rows = []
 
@@ -45,12 +83,14 @@ def extract(kind, year, stream):
         key = " ".join(label.lower().split())
         if value is None or not str(value).strip():
             return
-        if key in MONEY or (kind == "xlsx" and isinstance(value, (int, float))):
+        is_money = key in MONEY or (kind == "xlsx" and isinstance(value, (int, float)))
+        if is_money:
             normalized = amount(value, unit)
         else:
             normalized = str(value).strip()
         rows.append(dict(field=LABELS.get(key), label=label, raw=str(value), value=normalized,
-                         page=page, location=location, unit=unit if key in MONEY or kind=="xlsx" else None,
+                         page=page, location=location, unit="inr" if is_money else None,
+                         sourceUnit=unit if is_money else None,
                          formula=formula, period=period))
 
     def line(text, page, location):
@@ -59,7 +99,24 @@ def extract(kind, year, stream):
             add(label.strip(), value.strip(), page, location)
 
     if kind not in ("xlsx", "docx"):
-        for page in json.load(stream):
+        pages=json.load(stream)
+        if (kind=="pdf" and pages and pages[0].get("layout") and
+                re.search(r"Form\s+(?:No\.?\s*)?AOC[- ]4\b", pages[0]["text"],re.I)
+                and "corporate identity number" in pages[0]["text"].lower()):
+
+            from aoc_layout import extract_form
+            rows.extend(extract_form(pages))
+            from filed_inventory import filed_rows
+            rows.extend(filed_rows(pages,rows,year))
+        if not rows:
+            lines=[(p["pageNumber"],n,t.strip()) for p in pages for n,t in enumerate(p["text"].splitlines(),1)]
+            pack=report(lines,"scan")
+            if pack:
+                if "_SRN_FORM_" in pages[0]["text"]:
+                    from filed_inventory import board_rows
+                    return pack+board_rows(pages,year)
+                return bind(pack+report_notes(lines,"scan",year))
+        for page in pages:
             for n, text in enumerate(page["text"].splitlines(), 1):
                 line(text, page["pageNumber"], f'{page["method"]} page {page["pageNumber"]}, line {n}')
         return rows
@@ -76,17 +133,117 @@ def extract(kind, year, stream):
     if kind == "docx":
         from docx import Document
         doc = Document(data)
+        lines=[(1,n,p.text.strip()) for n,p in enumerate(doc.paragraphs,1)]
+        rows.extend(report(lines,"word"))
+        if rows:rows.extend(report_notes(lines,"word",year))
         for n, paragraph in enumerate(doc.paragraphs, 1):
+            if rows and paragraph.text.strip().lower().startswith("cin:") and any(r["field"]=="cin" for r in rows):continue
             line(paragraph.text, 1, f"Paragraph {n}")
+        # Preserve complete paragraphs only when both report headings are present.
+        paragraphs=[p.text.strip() for p in doc.paragraphs]
+        for i,heading in enumerate(paragraphs):
+            if heading.lower().rstrip(":") not in ("opinion","qualified opinion","adverse opinion"):
+                continue
+            for j in range(i+1,min(i+25,len(paragraphs))):
+                if re.fullmatch(r"basis for (?:qualified |adverse )?opinion:?",paragraphs[j],re.I):
+                    if j>i+1:
+                        add("Auditor opinion","\n".join(paragraphs[i+1:j]),1,f"Paragraphs {i+2}–{j}")
+                    break
+                if doc.paragraphs[j].style.name.startswith("Heading"):
+                    break
+        sections={
+            "basis for opinion":("Management’s Responsibility","basisOfOpinion"),
+            "management’s responsibility for the financial statements":("Auditors’ Responsibility","managementResponsibilities"),
+            "auditors’ responsibility":("Report On Other Legal","auditResponsibilities"),
+            "report on other legal and regulatory requirements":("As per my report","regulatoryReport"),
+            "directors’ responsibility statement":("Reply to remarks","directorsResponsibility"),
+            "reply to remarks in auditor’s report":("Acknowledgement","auditorRemarksReply"),
+            "appointment and remuneration":("Auditors","appointmentRemuneration"),
+            "internal complaints committee":("Other","internalComplaintsCommittee"),
+            "risk management policy and implementation":("Internal syst","riskManagement"),
+            "key audit matters":("Other Information","keyAuditMatters"),
+            "emphasis of matter":("Other Matter","emphasisOfMatter"),
+            "conservation of energy":("Technology absorption","energy"),
+            "technology absorption":("Foreign exchange","technology"),
+            "public deposits":("Auditors","publicDeposits"),
+            "dividend":("Public deposits","dividendProposal"),
+        }
+        for i,h in enumerate(paragraphs):
+            key=h.lower().rstrip(":").replace("'","’")
+            if key not in sections:continue
+            end,field=sections[key]
+            end_idx = None
+            heading_stop_keys = {
+                "key audit matters",
+                "emphasis of matter",
+                "reply to remarks in auditor’s report",
+                "appointment and remuneration",
+                "internal complaints committee",
+            }
+            for j in range(i+1,min(i+45,len(paragraphs))):
+                if paragraphs[j].lower().replace("'","’").startswith(end.lower()):
+                    end_idx = j
+                    break
+                if key in heading_stop_keys and doc.paragraphs[j].style.name.startswith("Heading"):
+                    end_idx = j
+                    break
+            if end_idx is None and key in heading_stop_keys and len(paragraphs)-i <= 10:
+                end_idx = len(paragraphs)
+            if end_idx is not None:
+                value="\n".join(filter(None,paragraphs[i+1:end_idx]))
+                if value:
+                    add(h,value,1,f"Paragraphs {i+2}–{end_idx}")
+                    rows[-1].update(field=field,refs=rows[-1]["location"],origin="word")
         for t, table in enumerate(doc.tables, 1):
+            grid=[[c.text.strip() for c in row.cells] for row in table.rows]
+            if not grid:
+                continue
+            if len(grid)>2 and "foreign exchange" in " ".join(r[0] for r in grid).lower():
+                for j,v in enumerate(grid[1]):
+                    if re.fullmatch(r"March\s*31,?\s*"+str(int(year[:4])+1),v,re.I):
+                        for idx,r in enumerate(grid[2:],3):
+                            if j<len(r) and re.fullmatch(r"[0-9,.]+",r[j]):
+                                add(r[0],r[j],1,f"Table {t}, row {idx}, column {j+1}",period=year)
+                                rows[-1].update(field="foreignExchangeNote",refs=rows[-1]["location"],origin="word")
+            if "employees" in " ".join(grid[0]).lower() and grid[0][-1].lower()=="total":
+                for idx,r in enumerate(grid[1:],2):
+                    name=r[0].lower()
+                    if name in ("male","female","transgender") and r[-1].isdigit():
+                        add(name,r[-1],1,f"Table {t}, row {idx}, column {len(r)}")
+                        rows[-1].update(field=name+"Employees",refs=rows[-1]["location"],origin="word")
+            dates_at=[n for n,h in enumerate(grid[0]) if h.lower() in
+                      ("board meeting date","date of board meeting","date of board meetings")]
+            if len(dates_at)==1 and len(grid)>1:
+                idx=dates_at[0]
+                try:
+                    dates=[datetime.strptime(row[idx].replace("-","/").replace(".","/"),"%d/%m/%Y").date().isoformat()
+                           for row in grid[1:] if any(row)]
+                except (ValueError,IndexError):
+                    dates=[]
+                if dates:
+                    location=f"Table {t}, rows 2–{len(grid)}, column {idx+1}"
+                    if len(grid[0])==3 and grid[0][1].lower()=="board strength" and "directors" in grid[0][2].lower():
+                        for idx,r in enumerate(grid[1:],2):
+                            if len(r)==3 and r[1].isdigit() and r[2].isdigit():
+                                add("Meeting attendance"," | ".join(r),1,f"Table {t}, row {idx}")
+                                rows[-1].update(field="meetingRecord",refs=rows[-1]["location"],origin="word")
+                    add("Board meeting dates",", ".join(dates),1,location)
+                    add("Board meeting count",str(len(dates)),1,location,formula="Count dated board meetings")
+                continue
             for n, row in enumerate(table.rows, 1):
                 if len(row.cells)==2:
                     add(row.cells[0].text, row.cells[1].text, 1, f"Table {t}, row {n}, column 2")
-        return rows
+        return bind(rows)
 
     from openpyxl import load_workbook
     workbook = load_workbook(data, keep_links=False)
     cached = load_workbook(data, data_only=True, keep_links=False)
+    structured=comparative(workbook,cached,year)
+    trial_balance=extract_trial_balance(workbook,cached,year)
+    if structured is not None:
+        return bind(structured+schedules(workbook,cached,int(year[:4])+1,year)+trial_balance)
+    if trial_balance:
+        return bind(trial_balance)
     for page, sheet in enumerate(workbook, 1):
         if sheet.sheet_state != "visible":
             continue
@@ -94,23 +251,31 @@ def extract(kind, year, stream):
             raise ValueError("Worksheet resource limit")
         column, unit = None, "inr"
         for row in sheet.iter_rows():
-            label = str(row[0].value or "").strip()
-            if not label:
+            first = next((i for i,c in enumerate(row) if c.value is not None and str(c.value).strip()),None)
+            if first is None:
                 continue
+            label = str(row[first].value).strip()
             if label.lower() in ("unit", "units"):
-                unit = str(row[1].value).strip().lower()
+                unit = str(row[first+1].value).strip().lower()
                 if unit not in UNITS:
                     raise ValueError("Unknown financial units")
                 continue
-            headers = [(i,str(cell.value).strip()) for i,cell in enumerate(row)
-                       if re.fullmatch(r"\d{4}-\d{2}",str(cell.value).strip())]
-            if headers and label.lower() not in ("financial year","fy"):
+            headers = [(i,period_label(cell.value)) for i,cell in enumerate(row)
+                       if period_label(cell.value)]
+            if headers and label.lower() not in ("financial year","fy") and (
+                    len(headers)>1 or label.lower() in ("particulars","description","account")):
                 matches = [i for i, period in headers if period==year]
                 if len(matches)!=1:
                     raise ValueError("Ambiguous reporting period")
                 column = matches[0]
                 continue
-            if column is None and len(row)!=2:
+            if column is not None and first>=column:
+                continue
+            if column is not None:
+                # Ignore a serial-number column before the row caption.
+                label=next((str(c.value).strip() for c in row[:column]
+                            if str(c.value).strip().lower() in MONEY),label)
+            if column is None and (len(row)!=2 or first!=0):
                 if label.lower() in MONEY:
                     raise ValueError("Missing year heading")
                 continue

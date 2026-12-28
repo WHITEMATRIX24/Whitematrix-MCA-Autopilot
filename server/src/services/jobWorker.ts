@@ -8,8 +8,10 @@ import {
   normalizeValue,
   validateFormPayload,
 } from "@mca-autopilot/schemas";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
 import { extractDocumentCandidates } from "../pipeline/documentExtractor.js";
+import { classifyDocumentContent } from "../pipeline/documentClassifier.js";
 import { processDocumentContent } from "../pipeline/ocrService.js";
 import { recordAuditEvent } from "./auditService.js";
 import { LocalDocumentStorage, runMalwareScanCheck } from "./storageService.js";
@@ -24,7 +26,7 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
 
   const document = await prisma.document.findUnique({
     where: { id: job.documentId },
-    include: { company: { select: { cin: true } } },
+    include: { company: { select: { cin: true, name: true } } },
   });
   if (!document) {
     return;
@@ -71,14 +73,31 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
       document.fileType as import("./storageService.js").AllowedFileType;
     const ocrResult = await processDocumentContent(buffer, fileType);
 
+    const contentClassification = classifyDocumentContent({
+      fileType,
+      text: ocrResult.pages.map((p) => p.text).join("\n"),
+      usedOcr: ocrResult.pages.some((p) => p.method === "tesseract_ocr"),
+      pages: ocrResult.pages.map((p) => ({
+        pageNumber: p.pageNumber,
+        text: p.text,
+        method: p.method,
+      })),
+    });
+
     await prisma.document.update({
       where: { id: document.id },
       data: {
         pageCount: ocrResult.pageCount,
         processingStatus: "ocr_completed",
+        docType:
+          document.docType === "unclassified"
+            ? contentClassification.primaryType
+            : document.docType,
+        classificationConfidence: contentClassification.confidence,
         ocrMetadata: {
           engine: ocrResult.engine,
           pageCount: ocrResult.pageCount,
+          classification: { ...contentClassification } as unknown as Prisma.InputJsonObject,
           pages: ocrResult.pages.map((p) => ({
             pageNumber: p.pageNumber,
             text: p.text,
@@ -141,6 +160,15 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
       },
     });
     const raw = extractDocumentCandidates(ocrResult.pages);
+    const syntheticSet = new Set(
+      (process.env.SYNTHETIC_SHA256 ?? "")
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    const isVerifiedSynthetic = syntheticSet.has(
+      document.sha256Checksum.toLowerCase(),
+    );
     const summary =
       formType === "AOC-4" && fileType !== "csv"
         ? await enrich(
@@ -149,6 +177,10 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
             fileType,
             buffer,
             target.financialYear!,
+            {
+              dataClassification: isVerifiedSynthetic ? "synthetic" : "confidential",
+              externalAiAuthorized: false,
+            },
           )
         : null;
     if (
@@ -167,6 +199,25 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
       target?.financialYear,
       document.company.cin,
     );
+    const cover = ocrResult.pages[0]?.text ?? "";
+    const signedForm = /_SRN_FORM_/i.test(cover) && /AOC[- ]4|Extract of Board.s Report/i.test(cover);
+    const reference = formType==="AOC-4" && (document.docType==="signed_reference" ||
+      (signedForm && document.docType!=="previous_roc_filing"));
+    const comparison = reference ? extraction.candidates : [];
+    if (reference) {
+      const name = comparison.find(c=>c.fieldKey==="companyName")?.extractedValue;
+      const canonical = (s:string) => s.toUpperCase().replace(/[^A-Z0-9]/g,"");
+      if (!comparison.some(c=>c.fieldKey==="cin") && (!name || canonical(name)!==canonical(document.company.name)))
+        throw new Error("Cannot match reference to company. Check the signed form.");
+      const meetingList = comparison.find(c=>c.fieldKey==="boardMeetingDates");
+      if (meetingList && target.financialYear) {
+        const start = Number(target.financialYear.slice(0,4));
+        if (meetingList.extractedValue.split(", ").some(d=>d < start+"-04-01" || d > (start+1)+"-03-31"))
+          throw new Error("Check the year of the reference board meetings.");
+      }
+      extraction.candidates=[];
+      extraction.docType="signed_reference";
+    }
     await prisma.$transaction(
       async (tx) => {
         // Serialize reconciliation for this company, after the expensive OCR stage.
@@ -341,7 +392,7 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
             const latest = allCandidates[0];
             if (distinctValues.size > 1) {
               validationStatus = "conflict";
-              validationMessage = `Conflicting values extracted across ${distinctValues.size} candidates.`;
+              validationMessage = fieldDef.fieldKey==="directorDin" ? "Multiple directors found. Check the authorising resolution and select the filing signatory." : `Conflicting values extracted across ${distinctValues.size} candidates.`;
               conflictSummary = allCandidates.map((c) => ({
                 candidateId: c.id,
                 documentId: c.documentId,
@@ -432,7 +483,7 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
               filingId: filing.id,
               docType: extraction.docType,
               candidateCount: extraction.candidates.length,
-              mapping: summary,
+              mapping: reference ? {...summary, comparison: comparison.map(({fieldKey, extractedValue, sourcePage, evidenceSnippet})=>({fieldKey, extractedValue, sourcePage, evidenceSnippet}))} : summary,
               formType,
               financialYear: target.financialYear ?? "",
             },

@@ -23,3 +23,10 @@ it("preserves paise above Number precision, rejects missing values and reconcile
   ).toHaveLength(2);
   expect(financialIssues({ ...data, totalExpenses: "" })).toHaveLength(1);
 });
+
+it("checks additional expense lines without double counting audit fees",()=>{
+ const expanded={...data,otherExpenses:"23.99",employeeBenefits:"50",depreciationExpense:"19",auditorPayments:"6"};
+ expect(financialIssues(expanded)).toEqual([]);
+ expect(financialIssues({...expanded,auditFees:"7"})).toHaveLength(1);
+ expect(financialIssues({...expanded,employeeBenefits:"50.01"})).toHaveLength(1);
+});

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { validateFormPayload } from "@mca-autopilot/schemas";
 import { metrics } from "../pipeline/mapping.js";
@@ -16,7 +17,10 @@ const complete = [
 export function financialIssues(v: Record<string, string>) {
   const errors: string[] = [];
   const amounts = new Map<string, bigint>();
-  for (const k of metrics) {
+  const additional = ["employeeBenefits", "depreciationExpense", "materialsConsumed", "stockPurchases", "inventoryChange", "managerialRemuneration", "insuranceExpense", "powerFuel"].filter(k=>v[k] !== undefined);
+  const auditorLine = v.auditorPayments !== undefined ? "auditorPayments" : "auditFees";
+  const required = metrics.filter(k=>k !== "auditFees" || auditorLine==="auditFees" || v.auditFees!==undefined);
+  for (const k of new Set([...required,...additional,auditorLine])) {
     if (!/^-?\d{1,18}(?:\.\d{1,2})?$/.test(v[k] ?? "")) {
       errors.push(k + " needs a rupee amount");
       continue;
@@ -45,13 +49,12 @@ export function financialIssues(v: Record<string, string>) {
     "taxExpense",
     "profitAfterTax",
   );
-  check(
-    "Check the three expense categories against total expenses",
-    "totalExpenses",
-    "financeCosts",
-    "auditFees",
-    "otherExpenses",
-  );
+  // An audit fee can be a component of payments to auditors. Never count both.
+  if (amounts.has("auditFees") && amounts.has("auditorPayments") &&
+      amounts.get("auditFees")! > amounts.get("auditorPayments")!)
+    errors.push("Audit fees exceed total payments to auditors");
+  check("Expense lines must reconcile to total expenses. Check missing categories or double counting.",
+    "totalExpenses", "financeCosts", auditorLine, "otherExpenses", ...additional);
   if (v.boardMeetingDates) {
     const dates = v.boardMeetingDates.split(",").map((d) => d.trim());
     if (
@@ -141,7 +144,11 @@ export async function check(
         at: field.reviewedAt,
         fact: field.sourceCompanyFactId,
       };
-      if (!reviewed) pending.push(k);
+      if (!reviewed) {
+        pending.push(k);
+        if (!["valid","uncertain"].includes(field.validationStatus))
+          errors.push("Correct invalid value for " + k);
+      }
     }
   }
   const reused: Record<string, string> = {};
@@ -230,15 +237,35 @@ export async function check(
       last.trigger === "approval" ||
       last.revision !== expected ||
       errors.length ||
-      pending.length)
+      !isDeepStrictEqual((last.snapshot as {values:unknown}).values, values) ||
+      !isDeepStrictEqual((last.snapshot as {reused:unknown}).reused, reused))
   )
     throw Error("Refresh and resolve all checks before approval.");
+  // One partner decision, one audit record. Materialize accepted values for existing
+  // consumers without calling the individual review route or creating more revisions.
+  if (approving) {
+    const reviewedAt = new Date();
+    for (const field of filing.fields) {
+      const key = field.fieldKey;
+      if (!pending.includes(key)) continue;
+      const value = values[key];
+      if (!field.selectedCandidate || !value) throw Error("Missing source");
+      await tx.filingField.update({
+        where: { id: field.id },
+        data: { verifiedValue: value, reviewStatus: "approved", validationStatus: "valid",
+          validationMessage: null, reviewedAt, reviewedById: actorId },
+      });
+      evidence[key] = { ...(evidence[key] as object), review: "approved",
+        reviewer: actorId, at: reviewedAt, decision: "package", priorValidation: field.validationStatus };
+    }
+  }
   const snapshot = json({
     id,
     companyId,
     year,
     formVersion: filing.formVersion,
-    rules: "pilot-1",
+    rules: "pilot-2",
+    ...(approving ? { approvedRevision: expected, acceptedTogether: pending } : {}),
     values,
     evidence,
     reused,
@@ -258,7 +285,7 @@ export async function check(
       trigger,
       actorId,
       automated: errors,
-      pending,
+      pending: approving ? [] : pending,
       snapshot,
     },
   });

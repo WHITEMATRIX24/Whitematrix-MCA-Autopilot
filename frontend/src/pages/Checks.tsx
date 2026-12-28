@@ -19,10 +19,12 @@ export function Checks({
   token,
   fields,
   partner,
+  refresh,
 }: {
   token: string;
   fields: ExtractionFieldItem[];
   partner: boolean;
+  refresh?: () => Promise<void>;
 }) {
   const url = API_BASE + "/filings/" + fields[0].filingId + "/checks";
   const [report, set] = useState<Report>(),
@@ -51,11 +53,11 @@ export function Checks({
   const r = report?.current;
   if (!r) return <p>{message || "Loading validation…"}</p>;
   const approved = r.trigger === "approval",
-    ready = !r.automated.length && !r.pending.length;
+    ready = !r.automated.length;
   async function approve(revision: number) {
     if (
       !window.confirm(
-        "Approve this exact revision as the AOC-4 preparation package? No MCA submission will occur.",
+        "I have checked the complete AOC-4 against the source documents, including uncertain values and reused company details. Approve revision "+revision+"? This does not submit to MCA.",
       )
     )
       return;
@@ -72,6 +74,7 @@ export function Checks({
       if (!response.ok) throw Error();
       const next = await response.json();
       set({ current: next, approvals: [next, ...report!.approvals] });
+      if(refresh) void refresh().catch(()=>notify("Approved. Reload to see the latest values."));
     } catch {
       notify("Approval blocked. Reload and review the current revision.");
     } finally {
@@ -79,7 +82,7 @@ export function Checks({
     }
   }
   return (
-    <section className="master ledger mb-4 p-5">
+    <section id="package-review" className="master ledger mb-4 p-5">
       <h2 className="font-semibold">
         AOC-4 preparation · FY {r.snapshot.year} · Revision {r.revision}
       </h2>
@@ -89,8 +92,7 @@ export function Checks({
           : ready
             ? "Ready for CA approval"
             : "In review"}{" "}
-        · {r.automated.length} automated issues · {r.pending.length} items
-        awaiting verification
+        · {r.automated.length} automated issues · {Object.keys(r.snapshot.values).length} values in this revision
       </p>
       {!approved && !!report.approvals.length && (
         <p>Earlier approval invalidated. A new approval is required.</p>
@@ -104,22 +106,26 @@ export function Checks({
       )}
       {!!r.pending.length && (
         <details>
-          <summary>Awaiting verification</summary>
-          {r.pending.join(", ")}
+          <summary>{r.pending.length} extracted values included in the single review</summary>
+          {r.pending.map(k=>fields.find(f=>f.fieldKey===k)?.fieldLabel??k).join(", ")}
         </details>
       )}
       <details className="my-2">
-        <summary>Review package and reused master data</summary>
+        <summary>Review all values and reused company details</summary>
         {Object.entries(r.snapshot.values).map(([k, v]) => (
           <p key={k}>
-            {k} · {v}
-            {r.snapshot.reused[k] ? " · CA-verified master" : ""}
+            {fields.find(f=>f.fieldKey===k)?.fieldLabel??k} · {v}
+            {r.snapshot.reused[k] ? " · Verified company profile" : ""}
           </p>
         ))}
       </details>
+      {!approved && fields.some(f=>f.validationStatus==="uncertain") && <div className="my-3">
+        <strong>Check these suggestions against the original before approving</strong>
+        {fields.filter(f=>f.validationStatus==="uncertain").map(f=><p key={f.id}>{f.fieldLabel} · {f.extractedValue} · {f.sourceDocumentName} p. {f.pageNumber}</p>)}
+      </div>}
       {partner && !approved && (
         <button disabled={!ready || busy} onClick={() => approve(r.revision)}>
-          Approve preparation package
+          Approve entire AOC-4
         </button>
       )}
       {report.approvals.map((a) => (

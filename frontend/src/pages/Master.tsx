@@ -109,7 +109,8 @@ export function Master({
     <div className="master space-y-4">
       <section className="ledger p-5">
         <h1 className="text-xl font-semibold">{profile.name}</h1>
-        <p className="muted">{profile.cin} · Company master</p>
+        <p className="muted">{profile.cin} · Company profile</p>
+        <p className="muted mt-2">Save company, director and auditor details here once. Verified details can be reused in future years. Upload documents first and complete this profile when needed.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {profile.years.map((y) => (
             <button key={y.label} onClick={() => select(y.label)}>

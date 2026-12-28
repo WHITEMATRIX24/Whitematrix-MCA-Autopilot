@@ -21,14 +21,16 @@ if [ ! -f "$root/schema-ready" ]; then
    -v runtime=mca_runtime -f server/scripts/runtime.sql
   touch "$root/schema-ready"
 fi
-if [ ! -f "$root/login.txt" ]; then
+if [ ! -f "$root/manifest" ]; then
   backend/.venv/bin/python backend/app/pipeline/sample.py "$root/sample"
   (cd "$root/sample" && shasum -a 256 reference.pdf accounts.xlsx statements.pdf auditor.docx board.docx) > "$root/manifest"
 fi
 (cd "$root/sample" && shasum -a 256 -c ../manifest)
 export SYNTHETIC_SHA256=$(cut -d' ' -f1 "$root/manifest"|paste -sd, -)
 export LOCAL_STORAGE_PATH="$root/files" NODE_ENV=development REQUIRE_REAL_AUTH=true USE_SYNTHETIC_POC_DATA=false
-export ENABLE_LABEL_MAPPING=false CLAMSCAN_PATH='' ALLOW_ACCOUNT_REQUESTS=false
+export ENABLE_LABEL_MAPPING=false ALLOW_ACCOUNT_REQUESTS=false
+export CLAMSCAN_PATH="$(command -v clamscan || true)"
+if [ -f "$root/av/main.cvd" ]; then export MCA_AV_DATABASE="$root/av"; fi
 export DATABASE_URL="postgresql://mca_runtime@localhost:56549/mca_prototype?host=$(node -p 'encodeURIComponent(process.env.PGHOST)')"
 export JWT_SECRET=$(node -p 'require("crypto").randomBytes(32).toString("hex")')
 export CORS_ORIGINS=http://127.0.0.1:4188 API_V1_PREFIX=/api/v1

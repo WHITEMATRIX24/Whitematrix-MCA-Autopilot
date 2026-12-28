@@ -13,8 +13,16 @@ describe("Document Intelligence Frontend Workspace", () => {
       root.render(<App />);
     });
 
-    expect(container.textContent).toContain("Document Intelligence Dashboard");
+    expect(container.textContent).toContain("Select company and financial year");
     expect(container.textContent).toContain("Live API");
+
+    const overviewBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Overview"),
+    );
+    act(() => {
+      overviewBtn!.click();
+    });
+    expect(container.textContent).toContain("Document Intelligence Dashboard");
 
     const theme = container.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Light mode"]')!;
     expect(theme.getAttribute("aria-checked")).toBe("true");
@@ -52,7 +60,8 @@ describe("Document Intelligence Frontend Workspace", () => {
     act(() => {
       fieldBtn!.click();
     });
-    expect(container.textContent).toContain("Save & approve");
+    expect(container.textContent).toContain("Save correction");
+    expect(container.textContent).not.toContain("Save & approve");
     expect(container.textContent).not.toContain("Save for future filings (optional)");
 
     const docsButton = Array.from(container.querySelectorAll("button")).find((b) =>

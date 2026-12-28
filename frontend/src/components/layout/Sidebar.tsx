@@ -1,4 +1,4 @@
-import { BadgeCheck, FileSearch, FolderOpen, House, Layers3 } from "lucide-react";
+import { BadgeCheck, Building2, ClipboardCheck, FileSearch, FolderOpen, House, Layers3, ListChecks, ShieldCheck } from "lucide-react";
 import type { AppScreen } from "../../types/workspace.js";
 
 interface SidebarProps {
@@ -8,10 +8,14 @@ interface SidebarProps {
 }
 
 const items = [
+  { id: "select", label: "Select company", icon: Building2 },
   { id: "dashboard", label: "Overview", icon: House },
-  { id: "master", label: "Company master", icon: BadgeCheck },
+  { id: "master", label: "Company profile", icon: BadgeCheck },
   { id: "documents", label: "Upload documents", icon: FolderOpen },
   { id: "extraction", label: "Check details", icon: FileSearch },
+  { id: "employee_review", label: "Review & approve", icon: ClipboardCheck },
+  { id: "ca_review", label: "CA final approval", icon: ShieldCheck },
+  { id: "coverage", label: "564-field coverage", icon: ListChecks },
   { id: "facts", label: "Saved company details", icon: BadgeCheck },
 ] as const;
 

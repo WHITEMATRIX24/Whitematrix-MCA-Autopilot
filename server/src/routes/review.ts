@@ -82,7 +82,7 @@ export function createReviewRouter(): Router {
         const filingId = String(req.params.filingId);
         const fieldKey = String(req.params.fieldKey);
         const { action, candidateId, correctedValue } = req.body as {
-          action: "approve" | "correct" | "reject";
+          action: "approve" | "select" | "correct" | "reject";
           candidateId?: string;
           correctedValue?: string;
         };
@@ -105,7 +105,7 @@ export function createReviewRouter(): Router {
           let nextCandidateId = field.selectedCandidateId;
           let nextReviewStatus = field.reviewStatus;
 
-          if (action === "approve") {
+          if (action === "approve" || action === "select") {
             if (field.validationStatus === "conflict" && !candidateId) throw new Error("Choose a specific candidate to resolve this conflict.");
             const targetCandId = candidateId ?? field.selectedCandidateId;
             if (!targetCandId) {
@@ -119,7 +119,7 @@ export function createReviewRouter(): Router {
             }
             nextValue = cand.extractedValue;
             nextCandidateId = cand.id;
-            nextReviewStatus = "approved";
+            nextReviewStatus = action === "select" ? "edited" : "approved";
 
             await tx.extractionCandidate.updateMany({
               where: { filingId, fieldKey, id: { not: cand.id } },

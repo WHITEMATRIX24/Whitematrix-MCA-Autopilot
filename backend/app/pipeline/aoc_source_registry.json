@@ -1,0 +1,3950 @@
+[
+  {
+    "id": 1,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 2,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 3,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 4,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 5,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 6,
+    "expectedSource": "Company profile and MCA record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 7,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 8,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 9,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 10,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 11,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 12,
+    "expectedSource": "Signed statements",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 13,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 14,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 15,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 16,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 17,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 18,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 19,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 20,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 21,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 22,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 23,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 24,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 25,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 26,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 27,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 28,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 29,
+    "expectedSource": "Signature block and verified director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 30,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 31,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 32,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 33,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 34,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 35,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 36,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 37,
+    "expectedSource": "Signed auditor report and AGM minutes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 38,
+    "expectedSource": "Group structure and signed notes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 39,
+    "expectedSource": "Group structure and signed notes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 40,
+    "expectedSource": "Group structure and signed notes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 41,
+    "expectedSource": "Group structure and signed notes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 42,
+    "expectedSource": "Group structure and signed notes",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 43,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 44,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 45,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 46,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 47,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 48,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 49,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 50,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 51,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 52,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 53,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 54,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 55,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 56,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 57,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 58,
+    "expectedSource": "ADT-1 and auditor signature",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 59,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 60,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 61,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 62,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 63,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 64,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 65,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 66,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 67,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 68,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 69,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 70,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 71,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 72,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 73,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 74,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 75,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 76,
+    "expectedSource": "Company profile, signed notes and confirmation of actual record storage",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 77,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 78,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 79,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 80,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 81,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 82,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 83,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 84,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 85,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 86,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 87,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 88,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 89,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 90,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 91,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 92,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 93,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 94,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 95,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 96,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 97,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 98,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 99,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 100,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 101,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 102,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 103,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 104,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 105,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 106,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 107,
+    "expectedSource": "Excel BS and signed balance sheet",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 108,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 109,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 110,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 111,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 112,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 113,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 114,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 115,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 116,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 117,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 118,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 119,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 120,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 121,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 122,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 123,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 124,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 125,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 126,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 127,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 128,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 129,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 130,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 131,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 132,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 133,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 134,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 135,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 136,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 137,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 138,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 139,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 140,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 141,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 142,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 143,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 144,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 145,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 146,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 147,
+    "expectedSource": "Excel notes and outstanding schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 148,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 149,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 150,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 151,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 152,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 153,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 154,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 155,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 156,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 157,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 158,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 159,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 160,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 161,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 162,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 163,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 164,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 165,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 166,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 167,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 168,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 169,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 170,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 171,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 172,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 173,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 174,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 175,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 176,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 177,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 178,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 179,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 180,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 181,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 182,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 183,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 184,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 185,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 186,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 187,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 188,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 189,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 190,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 191,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 192,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 193,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 194,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 195,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 196,
+    "expectedSource": "Notes, share register, deposits and borrowing schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 197,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 198,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 199,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 200,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 201,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 202,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 203,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 204,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 205,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 206,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 207,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 208,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 209,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 210,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 211,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 212,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 213,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 214,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 215,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 216,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 217,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 218,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 219,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 220,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 221,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 222,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 223,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 224,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 225,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 226,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 227,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 228,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 229,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 230,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 231,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 232,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 233,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 234,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 235,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 236,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 237,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 238,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 239,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 240,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 241,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 242,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 243,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 244,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 245,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 246,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 247,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 248,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 249,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 250,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 251,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 252,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 253,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 254,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 255,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 256,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 257,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 258,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 259,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 260,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 261,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 262,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 263,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 264,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 265,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 266,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 267,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 268,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 269,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 270,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 271,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 272,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 273,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 274,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 275,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 276,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 277,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 278,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 279,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 280,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 281,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 282,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 283,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 284,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 285,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 286,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 287,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 288,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 289,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 290,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 291,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 292,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 293,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 294,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 295,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 296,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 297,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 298,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 299,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 300,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 301,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 302,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 303,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 304,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 305,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 306,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 307,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 308,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 309,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 310,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 311,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 312,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 313,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 314,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 315,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 316,
+    "expectedSource": "Share register and capital note",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 317,
+    "expectedSource": "Cost records applicability confirmation",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 318,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 319,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 320,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 321,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 322,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 323,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 324,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 325,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 326,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 327,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 328,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 329,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 330,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 331,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 332,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 333,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 334,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 335,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 336,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 337,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 338,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 339,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 340,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 341,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 342,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 343,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 344,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 345,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 346,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 347,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 348,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 349,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 350,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 351,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 352,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 353,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 354,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 355,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 356,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 357,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 358,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 359,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 360,
+    "expectedSource": "P & L and expense schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 361,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 362,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 363,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 364,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 365,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 366,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 367,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 368,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 369,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 370,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 371,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 372,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 373,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 374,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 375,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 376,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 377,
+    "expectedSource": "FX note, export invoices and signed P & L schedules",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 378,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 379,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 380,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 381,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 382,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 383,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 384,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 385,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 386,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 387,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 388,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 389,
+    "expectedSource": "Financial notes and related-party schedule",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 390,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 391,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 392,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 393,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 394,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 395,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 396,
+    "expectedSource": "Current service ledger and verified classification",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 397,
+    "expectedSource": "Current notes, audit and Board reports",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 398,
+    "expectedSource": "Current notes, audit and Board reports",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 399,
+    "expectedSource": "Current notes, audit and Board reports",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 400,
+    "expectedSource": "Current notes, audit and Board reports",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 401,
+    "expectedSource": "Current notes, audit and Board reports",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 402,
+    "expectedSource": "Authenticated signed financial statements bundle",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 403,
+    "expectedSource": "Authenticated signed financial statements bundle",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 404,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 405,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 406,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 407,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 408,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 409,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 410,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 411,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 412,
+    "expectedSource": "Signed authorising resolution and director list",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 413,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 414,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 415,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 416,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 417,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 418,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 419,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 420,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 421,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 422,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 423,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 424,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 425,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 426,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 427,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 428,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 429,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 430,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 431,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 432,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 433,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 434,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 435,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 436,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 437,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 438,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 439,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 440,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 441,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 442,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 443,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 444,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 445,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 446,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 447,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 448,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 449,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 450,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 451,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 452,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 453,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 454,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 455,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 456,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 457,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 458,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 459,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 460,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 461,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 462,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 463,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 464,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 465,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 466,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 467,
+    "expectedSource": "Signed auditor report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 468,
+    "expectedSource": "Authorised signatory and verified director record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 469,
+    "expectedSource": "Authorised signatory and verified director record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 470,
+    "expectedSource": "Authorised signatory and verified director record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 471,
+    "expectedSource": "Authorised signatory and verified director record",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 472,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 473,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 474,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 475,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 476,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 477,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 478,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 479,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 480,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 481,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 482,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 483,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 484,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 485,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 486,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 487,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 488,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 489,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 490,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 491,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 492,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 493,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 494,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 495,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 496,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 497,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 498,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 499,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 500,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 501,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 502,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 503,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 504,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 505,
+    "expectedSource": "Signed Board report and meeting register",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 506,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 507,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 508,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 509,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 510,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 511,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 512,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 513,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 514,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 515,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 516,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 517,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 518,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 519,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 520,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 521,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 522,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 523,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 524,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 525,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 526,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 527,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 528,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 529,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 530,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 531,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 532,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 533,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 534,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 535,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 536,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 537,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 538,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 539,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 540,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 541,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 542,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 543,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 544,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 545,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 546,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 547,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 548,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 549,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 550,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 551,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 552,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 553,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 554,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 555,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 556,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 557,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 558,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 559,
+    "expectedSource": "Signed Board report and Word original",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 560,
+    "expectedSource": "Authorising resolution and signatory identity",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 561,
+    "expectedSource": "Authorising resolution and signatory identity",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 562,
+    "expectedSource": "Authorising resolution and signatory identity",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 563,
+    "expectedSource": "Authorising resolution and signatory identity",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  },
+  {
+    "id": 564,
+    "expectedSource": "Authorising resolution and signatory identity",
+    "verification": "CA review required",
+    "applicability": "unresolved",
+    "missingPolicy": "leave unresolved; never infer zero or No"
+  }
+]

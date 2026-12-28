@@ -117,15 +117,20 @@ export async function fetchLiveCompanies(token: string): Promise<CompanyRecord[]
 }
 
 interface RawServerDocument {
+  supportingEvidence?:DocumentRecord["supportingEvidence"];
   id: string;
   companyId: string;
   filename: string;
   fileType: "pdf" | "jpg" | "png" | "docx" | "xlsx" | "csv";
   docType: string;
+  detectedLabels?: string[];
+  detectedFormat?: string;
+  requiresManualConfirmation?: boolean;
   fileSizeBytes: number;
   pageCount: number | null;
   scanStatus: "pending" | "clean" | "infected";
   processingStatus: DocumentRecord["processingStatus"];
+  errorMessage?: string | null;
   uploadedAt: string;
   ocrMetadata?: {
     pages?: Array<{ pageNumber: number; text: string }>;
@@ -149,10 +154,15 @@ export async function fetchCompanyDocuments(
     filename: d.filename,
     fileType: d.fileType,
     docType: d.docType,
+    detectedLabels: d.detectedLabels,
+    detectedFormat: d.detectedFormat,
+    requiresManualConfirmation: d.requiresManualConfirmation,
+    supportingEvidence:d.supportingEvidence,
     fileSizeBytes: d.fileSizeBytes,
     pageCount: d.pageCount ?? 1,
     scanStatus: d.scanStatus,
     processingStatus: d.processingStatus,
+    errorMessage: d.errorMessage ?? null,
     uploadedAt: d.uploadedAt,
     uploadedBy: "Authorized CA User",
     objectUrl: `${API_BASE}/companies/${d.companyId}/documents/${d.id}/file`,
@@ -163,6 +173,25 @@ export async function fetchCompanyDocuments(
       highlights: {},
     })),
   }));
+}
+
+export async function triggerDocumentExtraction(
+  token: string,
+  companyId: string,
+  documentId: string,
+): Promise<{ jobId: string }> {
+  const res = await fetch(
+    `${API_BASE}/companies/${companyId}/documents/${documentId}/extract`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to start extraction (${res.status})`);
+  }
+  return (await res.json()) as { jobId: string };
 }
 
 export async function uploadCompanyDocument(
@@ -314,7 +343,7 @@ export async function submitFieldReview(
   token: string,
   filingId: string,
   fieldKey: string,
-  body: { action: "approve" | "correct" | "reject"; candidateId?: string; correctedValue?: string },
+  body: { action: "approve" | "select" | "correct" | "reject"; candidateId?: string; correctedValue?: string },
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/filings/${filingId}/fields/${fieldKey}/review`, {
     method: "POST",
@@ -431,4 +460,366 @@ export async function listPendingUsers(token:string):Promise<{id:string;email:st
 export async function approvePendingUser(token:string,id:string){
  const r=await fetch(API_BASE+"/auth/pending-users/"+encodeURIComponent(id)+"/approve",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({verifiedFirmMember:true})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"Approval failed.");
+}
+
+export type AocPopulationMethod =
+  | "document_extraction"
+  | "company_master"
+  | "rule_based_calculation"
+  | "conditional_field"
+  | "mca_portal_lookup"
+  | "manual_ca_input"
+  | "attachment_or_declaration";
+
+export type AocCoverageStatus =
+  | "awaiting_extraction"
+  | "extracted_unverified"
+  | "missing_information"
+  | "conflicting_values"
+  | "awaiting_calculation"
+  | "requires_manual_input"
+  | "not_applicable"
+  | "ca_verified";
+
+export interface AocCoverageField {
+  id: number;
+  section: string;
+  field: string;
+  expectedSource: string;
+  verification: string;
+  applicability: string;
+  missingPolicy: string;
+  populationMethod: AocPopulationMethod;
+  status: AocCoverageStatus;
+  extractedValue: string | null;
+  verifiedValue: string | null;
+  candidateCount: number;
+  distinctValues: string[];
+  sourceReferences: Array<{
+    documentId: string | null;
+    filename: string | null;
+    page: number | null;
+    location: string | null;
+    snippet: string | null;
+    rawValue: string | null;
+  }>;
+  reviewStatus: string | null;
+  validationMessage: string | null;
+}
+
+export interface AocCoverageReport {
+  company: { id: string; name: string; cin: string };
+  financialYear: string;
+  filing: {
+    id: string;
+    formType: string;
+    formVersion: string;
+    financialYear: string;
+    status: string;
+  } | null;
+  documentCount: number;
+  hasCompletedExtraction: boolean;
+  totalFields: number;
+  statusCounts: Record<AocCoverageStatus, number>;
+  methodCounts: Record<AocPopulationMethod, number>;
+  sections: Array<{
+    section: string;
+    total: number;
+    verified: number;
+    extracted: number;
+    conflicts: number;
+    missing: number;
+  }>;
+  fields: AocCoverageField[];
+}
+
+export async function fetchAocCoverage(
+  token: string,
+  companyId: string,
+  financialYear: string,
+): Promise<AocCoverageReport> {
+  const qs = new URLSearchParams({ financialYear });
+  const res = await fetch(`${API_BASE}/companies/${companyId}/aoc-coverage?${qs}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to load 564-field coverage (${res.status})`);
+  }
+  return (await res.json()) as AocCoverageReport;
+}
+
+export interface MasterVersionSummary {
+  id: string;
+  kind: "company" | "director" | "auditor";
+  recordKey: string;
+  data: Record<string, string>;
+  version: number;
+  status: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  verifiedAt?: string | null;
+  verifier?: { fullName: string } | null;
+}
+
+export interface CompanyMasterSummary {
+  id: string;
+  name: string;
+  cin: string;
+  pan?: string | null;
+  companyType: string;
+  registeredAddress?: string | null;
+  years: Array<{ label: string }>;
+  master: MasterVersionSummary[];
+}
+
+export async function fetchCompanyMasterSummary(
+  token: string,
+  companyId: string,
+): Promise<CompanyMasterSummary> {
+  const res = await fetch(`${API_BASE}/companies/${companyId}/master`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Unable to load company master (${res.status}).`);
+  }
+  return (await res.json()) as CompanyMasterSummary;
+}
+
+export async function archiveCompany(
+  token: string,
+  companyId: string,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/companies/${companyId}/archive`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to remove company (${res.status}).`);
+  }
+}
+
+export async function ensureFinancialYear(
+  token: string,
+  companyId: string,
+  label: string,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/companies/${companyId}/master`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ action: "year", label }),
+  });
+  // 409 occurs only when the FY already exists (or conflict) — safe if already listed before calling.
+  if (!res.ok && res.status !== 409) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Unable to create financial year ${label} (${res.status}).`);
+  }
+}
+
+export interface AocMappingCandidate {
+  id?: string;
+  inventoryId?: number | null;
+  fieldKey: string;
+  value: string | null;
+  rawValue?: string | null;
+  sourceDocumentId?: string | null;
+  sourceLocation: string;
+  sourcePage?: number | null;
+  method: string;
+  financialPeriod?: string | null;
+  unit?: string | null;
+  confidence?: number | null;
+  origin?: "deterministic" | "ocr" | "word" | "statement" | "ai_suggestion" | "master" | "manual";
+  warning?: string | null;
+  reviewStatus?: "pending" | "approved" | "edited" | "rejected";
+}
+
+export interface AocMappingField {
+  definition: {
+    id: number;
+    section: string;
+    label: string;
+    formVersion: string;
+    populationMethod: string;
+    dataType: string;
+    expectedSources: string[];
+    manualInputRequired: boolean;
+  };
+  status: string;
+  selectedValue: string | null;
+  candidates: AocMappingCandidate[];
+  hasConflict: boolean;
+  ocrNumericAnomaly: boolean;
+  ocrReviewRequired: boolean;
+  warnings: string[];
+}
+
+export interface AocMappingSnapshot {
+  formType: "AOC-4";
+  formVersion: string;
+  financialYear: string;
+  totalFields: number;
+  statusCounts: Record<string, number>;
+  conflictCount: number;
+  ocrAnomalyCount: number;
+  priorYearRejectedCount: number;
+  fields: AocMappingField[];
+}
+
+export interface AocValidationIssue {
+  ruleId: string;
+  ruleVersion: string;
+  formVersion: string;
+  ruleStatus: "verified_mca" | "pending_ca_confirmation";
+  category: string;
+  severity: "blocking_error" | "warning" | "info" | "missing_mandatory" | "conditional_required" | "conflict";
+  affectedFieldKey: string;
+  inventoryId?: number | null;
+  sourceEvidence: Array<{ location: string; value: string | null; method: string }>;
+  extractedValue: string | null;
+  expectedRelationship: string;
+  actualValue: string | null;
+  difference: string | null;
+  reason: string;
+  correctiveAction: string;
+}
+
+export interface AocValidationReport {
+  companyId: string;
+  companyCin: string;
+  financialYear: string;
+  formVersion: string;
+  ruleVersion: string;
+  approvalBlocked: boolean;
+  severityCounts: Record<string, number>;
+  issueCount: number;
+  issues: AocValidationIssue[];
+  checksSummary: {
+    passedRuleIds: string[];
+    notExecutedRules: Array<{ ruleId: string; reason: string }>;
+  };
+  aiNotice: string;
+}
+
+export interface EmployeeApprovalStatus {
+  filingId: string | null;
+  status: string;
+  latestRevision?: number;
+  latestEmployeeApproval: {
+    id: string;
+    revision: number;
+    actorId: string | null;
+    createdAt: string;
+  } | null;
+  latestReturn?: {
+    id: string;
+    revision: number;
+    snapshot: { remarks?: string; fieldComments?: Record<string, string>; returnedByEmail?: string; returnedAt?: string };
+    createdAt: string;
+  } | null;
+}
+
+export async function fetchAocMapping(
+  token: string,
+  companyId: string,
+  financialYear: string,
+): Promise<AocMappingSnapshot> {
+  const res = await fetch(
+    `${API_BASE}/companies/${companyId}/aoc-mapping?${new URLSearchParams({ financialYear })}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to load 564-field mapping (${res.status})`);
+  }
+  return (await res.json()) as AocMappingSnapshot;
+}
+
+export async function fetchAocValidation(
+  token: string,
+  companyId: string,
+  financialYear: string,
+): Promise<AocValidationReport> {
+  const res = await fetch(
+    `${API_BASE}/companies/${companyId}/aoc-validation?${new URLSearchParams({ financialYear })}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to load validation report (${res.status})`);
+  }
+  return (await res.json()) as AocValidationReport;
+}
+
+export async function fetchEmployeeApprovalStatus(
+  token: string,
+  companyId: string,
+  financialYear: string,
+): Promise<EmployeeApprovalStatus> {
+  const res = await fetch(
+    `${API_BASE}/companies/${companyId}/employee-approval-status?${new URLSearchParams({ financialYear })}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to load approval status (${res.status})`);
+  }
+  return (await res.json()) as EmployeeApprovalStatus;
+}
+
+export async function saveEmployeeFieldCorrection(
+  token: string,
+  companyId: string,
+  fieldKey: string,
+  payload: { financialYear: string; value: string; fieldLabel: string; section: string },
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE}/companies/${companyId}/aoc-fields/${encodeURIComponent(fieldKey)}/correct`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Failed to save correction (${res.status})`);
+  }
+}
+
+export async function submitEmployeeApproveAll(
+  token: string,
+  companyId: string,
+  payload: {
+    financialYear: string;
+    datasetConfirmed: boolean;
+    warningsAcknowledged?: boolean;
+    expectedRevision?: number;
+    notes?: string;
+  },
+): Promise<{ status: string; approval: { id: string; revision: number; createdAt: string } }> {
+  const res = await fetch(`${API_BASE}/companies/${companyId}/employee-approve-all`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    status?: string;
+    approval?: { id: string; revision: number; createdAt: string };
+  };
+  if (!res.ok) {
+    throw new Error(body.error ?? `Employee approval blocked (${res.status})`);
+  }
+  return { status: body.status!, approval: body.approval! };
 }

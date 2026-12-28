@@ -10,7 +10,8 @@ import { requireAuth, requireRoles } from "../middleware/auth.js";
 import { ArchivedResourceError, assertCompanyNotArchived } from "../services/archivalGuard.js";
 import { recordAuditEvent } from "../services/auditService.js";
 import { enqueueDocumentPipelineJob } from "../services/jobWorker.js";
-import { LocalDocumentStorage } from "../services/storageService.js";
+import { identifyFiling } from "../pipeline/aocPreview.js";
+import { LocalDocumentStorage, runMalwareScanCheck, detectAllowedFileType } from "../services/storageService.js";
 
 const maxBytes = Number(process.env.MAX_UPLOAD_SIZE_MB ?? 25) * 1024 * 1024;
 const upload = multer({
@@ -22,6 +23,17 @@ const storage = new LocalDocumentStorage();
 export function createDocumentsRouter(): Router {
   const router = Router();
 
+  router.post("/aoc4/identify", requireAuth, requireRoles("ca_partner"), upload.single("file"), async(req,res)=>{
+    try {
+      if(!req.file || detectAllowedFileType(req.file.buffer,req.file.originalname)?.fileType!=="pdf"){
+        res.status(400).json({error:"Select an AOC-4 PDF."}); return;
+      }
+      if((await runMalwareScanCheck(req.file.buffer)).status!=="clean"){
+        res.status(423).json({error:"Security scan did not clear this PDF. Check ClamAV and its signatures."});return;
+      }
+      res.json(await identifyFiling(req.file.buffer));
+    } catch { res.status(422).json({error:"Could not identify a single AOC-4. Check the form, CIN and reporting year or add the company manually."}); }
+  });
   router.get(
     "/companies/:companyId/documents",
     requireAuth,
@@ -49,20 +61,90 @@ export function createDocumentsRouter(): Router {
             scanStatus: true,
             scanDetails: true,
             processingStatus: true,
-
+            ocrMetadata: true,
             uploadedAt: true,
+            jobs: {
+              where: { companyId },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { status: true, errorMessage: true, resultSummary: true },
+            },
           },
         });
 
         res.json({
-          documents: docs.map((d) => ({
-            ...d,
-            fileSizeBytes: Number(d.fileSizeBytes),
-          })),
+          documents: docs.map(({jobs,...d}) => {
+            const result=jobs[0]?.resultSummary as {mapping?:{
+              comparison?: Array<{fieldKey:string,extractedValue:string,sourcePage:number}>,
+              supplemental?: Array<{field:string,label:string,value:string,location:string,unit?:string,inventoryId?:number,warning?:string,formula?:string}>
+            }} | null;
+            const evidence=d.scanStatus==="clean" ? result?.mapping : null;
+            const meta = (d.ocrMetadata && typeof d.ocrMetadata === "object" ? d.ocrMetadata : null) as {
+              classification?: { labels?: string[]; detectedFormat?: string; requiresManualConfirmation?: boolean };
+            } | null;
+            const { ocrMetadata: _omitMeta, ...safeDoc } = d;
+            return {
+              ...safeDoc,
+              fileSizeBytes:Number(d.fileSizeBytes),
+              errorMessage: jobs[0]?.status === "failed" ? (jobs[0]?.errorMessage ?? "Extraction failed.") : null,
+              detectedLabels: meta?.classification?.labels ?? (d.docType && d.docType !== "unclassified" ? [d.docType] : []),
+              detectedFormat: meta?.classification?.detectedFormat ?? d.fileType,
+              requiresManualConfirmation: meta?.classification?.requiresManualConfirmation ?? d.docType === "unclassified",
+              supportingEvidence:[
+              ...(evidence?.comparison??[]).map(r=>({key:r.fieldKey,value:r.extractedValue,source:"Page "+r.sourcePage})),
+              ...(evidence?.supplemental??[]).map(r=>({key:r.inventoryId ? "#"+r.inventoryId+" · "+r.label : r.field,value:r.value+(r.unit?" "+r.unit:""),source:[r.location,r.inventoryId ? null : r.label,r.warning,r.formula].filter(Boolean).join(" · ")})),
+            ]};
+          }),
         });
       } catch (err) {
         res.status(500).json({
           error: err instanceof Error ? err.message : "Failed to list documents.",
+        });
+      }
+    },
+  );
+
+  router.post(
+    "/companies/:companyId/documents/:documentId/extract",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate"),
+    companyAccess,
+    async (req, res) => {
+      try {
+        const companyId = String(req.params.companyId);
+        const documentId = String(req.params.documentId);
+        const doc = await prisma.document.findFirst({
+          where: { id: documentId, companyId, archivedAt: null },
+          select: { id: true, yearLabel: true },
+        });
+        if (!doc) {
+          res.status(404).json({ error: "Active document not found." });
+          return;
+        }
+        const job = await prisma.processingJob.create({
+          data: {
+            companyId,
+            documentId: doc.id,
+            jobType: "ocr_extraction",
+            status: "queued",
+            currentStage: "queued",
+            idempotencyKey: `retry:${doc.id}:${Date.now()}`,
+            payload: {
+              formType: "AOC-4",
+              formVersion: getFormMapping("AOC-4").formVersion,
+              financialYear: doc.yearLabel ?? "",
+            },
+          },
+        });
+        await prisma.document.update({
+          where: { id: doc.id },
+          data: { processingStatus: "queued" },
+        });
+        enqueueDocumentPipelineJob(job.id);
+        res.status(202).json({ jobId: job.id, status: "queued" });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : "Failed to start extraction.",
         });
       }
     },
@@ -115,6 +197,30 @@ export function createDocumentsRouter(): Router {
           res.status(400).json({error:"Choose a financial year such as 2025-26."});
           return;
         }
+        const candidateChecksum = createHash("sha256").update(req.file.buffer).digest("hex");
+        const existingDuplicate = await prisma.document.findFirst({
+          where: {
+            companyId,
+            yearLabel: financialYear || null,
+            sha256Checksum: candidateChecksum,
+            archivedAt: null,
+          },
+          select: {
+            id: true,
+            filename: true,
+            docType: true,
+            processingStatus: true,
+            uploadedAt: true,
+          },
+        });
+        if (existingDuplicate) {
+          res.status(409).json({
+            error: `Duplicate document detected: "${existingDuplicate.filename}" with the same SHA-256 checksum is already uploaded for FY ${financialYear || "unspecified"}.`,
+            duplicateDocument: existingDuplicate,
+          });
+          return;
+        }
+
         const stored = await storage.save(companyId, req.file.originalname, req.file.buffer, financialYear);
         const docType = String(req.body?.docType ?? "unclassified");
 

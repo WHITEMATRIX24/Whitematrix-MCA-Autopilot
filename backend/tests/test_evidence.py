@@ -26,3 +26,32 @@ class EvidenceTest(TestCase):
         self.assertEqual(amount("1,25,000","inr"),"125000")
         with self.assertRaises(ValueError):
             amount("1,2,3","inr")
+
+    def test_comparative_periods_and_linked_reports(self):
+        from openpyxl import Workbook
+        from docx import Document
+        from datetime import date
+        wb=Workbook()
+        ws=wb.active
+        ws.append([None,"Particulars","31.03.2024",date(2025,3,31)])
+        ws.append([1,"Employee benefits expense",25,30])
+        ws.append([2,"Depreciation and amortisation expense",2,3])
+        for i in range(10):
+            wb.create_sheet()
+        stream=BytesIO()
+        wb.save(stream)
+        rows=extract("xlsx","2024-25",BytesIO(stream.getvalue()))
+        self.assertEqual([(r['field'],r['value'],r['location']) for r in rows],
+                         [('employeeBenefits','30','Sheet!D2'),('depreciationExpense','3','Sheet!D3')])
+        doc=Document()
+        doc.add_heading("Opinion")
+        doc.add_paragraph("Example opinion.")
+        doc.add_heading("Basis for Opinion")
+        doc.add_paragraph("Excluded basis.")
+        t=doc.add_table(rows=3,cols=2)
+        for i,v in enumerate(["Date of board meeting","05/05/2024","12/01/2025"]):
+            t.cell(i,0).text=v
+        stream=BytesIO()
+        doc.save(stream)
+        rows=extract("docx","2024-25",BytesIO(stream.getvalue()))
+        self.assertEqual([r['value'] for r in rows],["Example opinion.","2024-05-05, 2025-01-12","2"])

@@ -31,6 +31,16 @@ const count = z.string().regex(/^\d{1,6}$/, "Enter a whole number.");
 const meetingDates = z.string().transform(s=>s.split(",").map(v=>v.trim()))
   .pipe(z.array(date).min(1)).optional();
 const accounts = {
+  employeeBenefits: money.optional(),
+  depreciationExpense: money.optional(),
+  auditorPayments: money.optional(),
+  materialsConsumed: money.optional(),
+  stockPurchases: money.optional(),
+  inventoryChange: money.optional(),
+  managerialRemuneration: money.optional(),
+  insuranceExpense: money.optional(),
+  powerFuel: money.optional(),
+
   totalAssets:money.optional(),totalEquity:money.optional(),totalLiabilities:money.optional(),
   totalIncome:money.optional(),totalExpenses:money.optional(),taxExpense:money.optional(),
   financeCosts:money.optional(),auditFees:money.optional(),otherExpenses:money.optional(),
@@ -54,6 +64,16 @@ const annualReturn = {
 };
 const requiredCommon = ["cin","companyName","financialYear","financialYearStart","financialYearEnd"];
 export const annualLabels: Record<string,string> = {
+  employeeBenefits: "Employee benefits",
+  depreciationExpense: "Depreciation and amortisation expense",
+  auditorPayments: "Payments to auditors",
+  materialsConsumed: "Materials consumed",
+  stockPurchases: "Stock purchases",
+  inventoryChange: "Change in inventories",
+  managerialRemuneration: "Managerial remuneration",
+  insuranceExpense: "Insurance expenses",
+  powerFuel: "Power and fuel",
+
   totalAssets:"Total assets",totalEquity:"Total equity",totalLiabilities:"Total liabilities",
   totalIncome:"Total income",totalExpenses:"Total expenses before tax",taxExpense:"Tax expense",
   auditFees:"Audit fees",financeCosts:"Finance costs",otherExpenses:"Other expenses",

@@ -1,4 +1,11 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const envPath =
+  process.env.DOTENV_CONFIG_PATH ||
+  resolve(dirname(fileURLToPath(import.meta.url)), "../../.env");
+dotenv.config({ path: envPath });
 
 export interface ServerConfig {
   nodeEnv: string;

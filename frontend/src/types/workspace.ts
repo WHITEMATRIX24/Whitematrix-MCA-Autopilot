@@ -5,10 +5,14 @@ import type {
 } from "@mca-autopilot/schemas";
 
 export type AppScreen =
+  | "select"
   | "dashboard"
   | "master"
   | "documents"
   | "extraction"
+  | "employee_review"
+  | "ca_review"
+  | "coverage"
   | "facts";
 
 export type DataMode = "demo" | "live";
@@ -47,15 +51,20 @@ export interface DocumentPagePreview {
 }
 
 export interface DocumentRecord {
+  supportingEvidence?:Array<{key:string,value:string,source:string}>;
   id: string;
   companyId: string;
   filename: string;
   fileType: "pdf" | "jpg" | "png" | "docx" | "xlsx" | "csv";
   docType: string;
+  detectedLabels?: string[];
+  detectedFormat?: string;
+  requiresManualConfirmation?: boolean;
   fileSizeBytes: number;
   pageCount: number;
   scanStatus: "pending" | "clean" | "infected";
   processingStatus: DocumentProcessingStatus;
+  errorMessage?: string | null;
   uploadedAt: string;
   uploadedBy: string;
   objectUrl?: string;

@@ -70,7 +70,7 @@ export function Topbar({
         onClick={()=>setMenu(menu==="alerts"?"":"alerts")}>
         <Bell size={18}/>{(pending>0 || conflicts>0) && <i/>}
       </button>
-      <button className="account" aria-label="Workspace settings" aria-expanded={menu==="account"} onClick={()=>setMenu(menu==="account"?"":"account")}><UserRound size={16}/></button>
+      {import.meta.env.VITE_PILOT!=="true"&&<button className="account" aria-label="Workspace settings" aria-expanded={menu==="account"} onClick={()=>setMenu(menu==="account"?"":"account")}><UserRound size={16}/></button>}
     </div>
     {menu==="alerts" && <div className="fly alerts-panel">
       <p className="p-3">{pending} pending fields · {conflicts} conflicts</p>

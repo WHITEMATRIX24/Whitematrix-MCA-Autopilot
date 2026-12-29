@@ -53,6 +53,7 @@ exports/
 *.sqlite3
 *.sql
 !server/prisma/migrations/**/migration.sql
+!server/scripts/runtime.sql
 *.jpg
 *.jpeg
 *.png

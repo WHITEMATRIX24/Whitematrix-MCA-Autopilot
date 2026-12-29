@@ -15,6 +15,7 @@
     "build:frontend": "npm --workspace=@mca-autopilot/frontend run build",
     "test:frontend": "npm --workspace=@mca-autopilot/frontend test",
     "test": "npm run test:schemas",
+    "pilot": "sh scripts/run-pilot.sh",
     "setup:env": "node scripts/setup-dev-env.mjs",
     "dev:server": "npm --workspace=@mca-autopilot/server run dev",
     "dev:frontend": "npm --workspace=@mca-autopilot/frontend run dev",

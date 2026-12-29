@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { unlink } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import dotenv from "dotenv";
 import express from "express";
 import { signJwt } from "../src/middleware/auth.js";
@@ -54,11 +55,14 @@ const actor = await prisma.user.upsert({
 if (!actor.isActive || actor.role !== "ca_partner")
   throw Error("Invalid pilot identity");
 const secret = randomBytes(32).toString("hex");
+const pilotUrl = "http://127.0.0.1:4188";
+const sessionCookie = "mca_pilot_session";
 const app = express();
+let ready = false;
 app.use((req, res, next) => {
   if (
     req.headers.host !== "127.0.0.1:4188" ||
-    (req.headers.origin && req.headers.origin !== "http://127.0.0.1:4188") ||
+    (req.headers.origin && req.headers.origin !== pilotUrl) ||
     (req.headers["sec-fetch-site"] === "cross-site" &&
       !(req.method === "GET" && req.path === "/"))
   ) {
@@ -66,7 +70,12 @@ app.use((req, res, next) => {
     return;
   }
   if (req.path.startsWith("/api/") && req.path !== "/api/v1/health") {
-    if (req.headers.authorization !== "Bearer " + secret) {
+    const seedRequest = req.headers.authorization === "Bearer " + secret;
+    const cookie = req.headers.cookie?.split(";").some(
+      (part) => part.trim() === `${sessionCookie}=${secret}`,
+    );
+    const browserRequest = ready && cookie && req.headers.authorization === "Bearer local-pilot";
+    if (!seedRequest && !browserRequest) {
       res.sendStatus(401);
       return;
     }
@@ -79,6 +88,15 @@ app.use("/api/v1/auth", (_req, res) => {
   res.sendStatus(404);
 });
 app.use(createApp());
+app.get("/", (_req, res, next) => {
+  if (!ready) {
+    res.status(503).send("The local pilot is starting. Refresh in a moment.");
+    return;
+  }
+  res.setHeader("Cache-Control", "no-store");
+  res.cookie(sessionCookie, secret, { httpOnly: true, sameSite: "strict", path: "/api/v1" });
+  next();
+});
 app.use(express.static(join(root, "ui")));
 const server = app.listen(4188, "127.0.0.1");
 await once(server, "listening");
@@ -87,12 +105,20 @@ try {
   const accessToken = secret;
   if (!(await prisma.company.count()))
     await pilot(base, accessToken, join(root, "sample"));
-  await writeFile(
-    join(root, "Open MCA.html"),
-    `<!doctype html><meta name="referrer" content="no-referrer"><title>MCA Autopilot</title><script>location.replace("http://127.0.0.1:4188/#local=${secret}")</script>`,
-    { mode: 0o600 },
-  );
-  console.log("Open .mca-pilot/Open MCA.html to start your private session.");
+  try {
+    await unlink(join(root, "Open MCA.html"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  ready = true;
+  console.log(`MCA Autopilot is running at ${pilotUrl}`);
+  if (!process.argv.includes("--no-open")) {
+    const browser = spawn(process.platform === "darwin" ? "open" : "xdg-open", [pilotUrl], {
+      stdio: "ignore",
+    });
+    browser.on("error", () => console.log(`Open ${pilotUrl} in your browser.`));
+    browser.unref();
+  }
 } catch (error) {
   server.close();
   await prisma.$disconnect();

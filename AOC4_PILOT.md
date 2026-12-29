@@ -4,16 +4,13 @@ This local pilot starts with one fictitious company for FY 2025-26 and supports 
 
 ## Run locally
 
-Use Node from .nvmrc, Python 3.12, npm and PostgreSQL 16 command line tools on macOS or Linux. Run as a regular user from the repository root.
+Install the Node version in `.nvmrc`, Python 3.12 and PostgreSQL CLI tools on macOS or Linux. Run from the repository root.
 
 ```sh
-npm ci
-python3.12 -m venv backend/.venv
-backend/.venv/bin/python -m pip install -r backend/requirements-extraction.txt
-sh scripts/run-pilot.sh
+npm run pilot
 ```
 
-Open `.mca-pilot/Open MCA.html` in a browser on this Mac. The private launcher contains a new random key on each server start. Do not share this file. Close the tab to end its session. A single local operator acts under the pilot partner account. This is a development workspace with simulated approvals. Keep confidential files on a trusted encrypted device. No account registration is needed.
+The first run installs the project dependencies and creates a local PostgreSQL database with sample data. The command opens the React app at http://127.0.0.1:4188 and starts a local pilot session automatically. To start from a terminal without opening a browser, use `npm run pilot -- --no-open`. Stop the pilot with Ctrl+C.
 
 Select **Upload AOC-4 PDF**, review the suggested identity and year, then confirm the destination. The first scan and extraction are in memory. Confirmation saves the company and uploads the original. Alternatively use **Add Company**, choose a year and upload supporting files. In **Review fields**, select a field for its source page and **Edit details** for corrections and comparisons. Amber bands indicate approximate source rows. Some fields depend on several rows.
 

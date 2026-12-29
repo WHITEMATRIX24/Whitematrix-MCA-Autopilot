@@ -55,7 +55,11 @@ npm run db:seed:dev
 
 The seed is restricted to the dedicated local development database and creates only synthetic records. It does not overwrite existing rows. Never migrate or reset an existing developer/client database just to follow these instructions. The lead developer’s original `roc_assistant` database has an unrecorded migration history and needs a separate reviewed baseline plan.
 
-### Run the application
+### Run the local AOC-4 pilot
+
+With Node, Python 3.12 and PostgreSQL CLI tools installed, run `npm run pilot` from the repository root. It opens the React app with a local session and sample data. See [AOC4_PILOT.md](AOC4_PILOT.md) for details.
+
+### Run the standard app with sign-in
 
 Open two terminals at the repository root:
 

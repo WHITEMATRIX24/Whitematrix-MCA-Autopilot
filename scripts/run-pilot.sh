@@ -4,6 +4,21 @@ umask 077
 cd "$(dirname "$0")/.."
 root="$PWD/.mca-pilot"
 mkdir -p "$root"
+for mca_tool in python3.12 initdb pg_ctl psql createdb shasum; do
+  if ! command -v "$mca_tool" >/dev/null 2>&1; then
+    echo "Local pilot requires $mca_tool on PATH. See AOC4_PILOT.md." >&2
+    exit 1
+  fi
+done
+if [ ! -x node_modules/.bin/tsx ] || [ ! -x node_modules/.bin/prisma ] || [ ! -x node_modules/.bin/vite ]; then
+  npm ci
+fi
+if [ ! -x backend/.venv/bin/python ]; then
+  python3.12 -m venv backend/.venv
+fi
+if ! backend/.venv/bin/python -c 'import openpyxl, docx, defusedxml, reportlab' 2>/dev/null; then
+  backend/.venv/bin/python -m pip install -r backend/requirements-extraction.txt
+fi
 export PGHOST="$root" PGPORT=56549 PGUSER=mca_owner PGDATABASE=mca_prototype
 unset PGSERVICE PGOPTIONS PGPASSWORD PGHOSTADDR
 if [ ! -e "$root/db" ]; then
@@ -38,4 +53,4 @@ export DOTENV_CONFIG_PATH=/dev/null
 DATABASE_URL="$DATABASE_URL" npm run db:generate
 npm run build:schemas
 VITE_API_BASE=/api/v1 VITE_PILOT=true npm -w frontend run build -- --outDir "$root/ui"
-node_modules/.bin/tsx server/scripts/serve-pilot.ts
+node_modules/.bin/tsx server/scripts/serve-pilot.ts "$@"

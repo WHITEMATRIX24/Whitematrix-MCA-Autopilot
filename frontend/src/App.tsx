@@ -53,14 +53,6 @@ import type {
   VerifiedCompanyFact,
 } from "./types/workspace.js";
 
-function pilotSession(){
- const key=location.hash.match(/^#local=([a-f0-9]{64})$/)?.[1];
- if(key){
- history.replaceState(null,"",location.pathname);
- sessionStorage.setItem("mca-local",key);
- }
- return sessionStorage.getItem("mca-local")??"";
-}
 const DEMO_REVIEWER = "R. Kulkarni (CA Partner)";
 
 export default function App() {
@@ -80,7 +72,7 @@ export default function App() {
     try { localStorage.setItem("mca-theme", light ? "dark" : "light"); }
     catch { /* Session-only theme when browser storage is disabled. */ }
   }
-  const [officeSession, setOfficeSession] = useState<{ accessToken: string; role: string } | null>(()=>pilot ? {accessToken:pilotSession(),role:"ca_partner"} : null);
+  const [officeSession, setOfficeSession] = useState<{ accessToken: string; role: string } | null>(()=>pilot ? {accessToken:"local-pilot",role:"ca_partner"} : null);
   const [approvalOpen,setApprovalOpen]=useState(false);
   const [pendingUsers,setPendingUsers]=useState<{id:string;email:string;fullName:string}[]>([]);
   const [approvalError,setApprovalError]=useState("");
@@ -623,7 +615,7 @@ export default function App() {
   const conflictCount = fields.filter((f) => f.validationStatus === "conflict").length;
   const awaitingReviewCount = fields.filter(f => f.reviewStatus==="pending" && (f.candidates.length || f.validationStatus==="conflict")).length;
 
-  if(pilot && (!officeSession?.accessToken || (!liveToken && liveError)))return <main className="p-10"><h1 className="text-2xl">MCA Autopilot</h1><p>Open the private launcher in the project folder to access your local companies and documents.</p><code>.mca-pilot/Open MCA.html</code>{liveError&&<p>{liveError}</p>}</main>;
+  if (pilot && liveError && !liveToken) return <main className="p-10"><h1 className="text-2xl">MCA Autopilot</h1><p>{liveError}</p><button onClick={() => window.location.reload()}>Reconnect to local pilot</button></main>;
   if ((IS_OFFICE_MODE && !officeSession) || authPreview) return (
     <main className="aurora-auth flex min-h-screen w-full selection:bg-white/30 p-2 transition-all duration-500 lg:h-screen lg:overflow-hidden lg:p-4">
       <section className="relative hidden lg:flex w-[52%] flex-col items-center justify-end pb-32 px-12 rounded-3xl overflow-hidden shadow-2xl h-full">

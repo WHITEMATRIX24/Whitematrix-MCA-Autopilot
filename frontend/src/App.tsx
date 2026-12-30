@@ -1,8 +1,6 @@
 import {ImportAoc,type Identity} from "./pages/ImportAoc.js";
 import {Checks} from "./pages/Checks.js";
 import {Master} from "./pages/Master.js";
-import { motion } from "motion/react";
-import { Circle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useRef, useCallback, useEffect, useState } from "react";
 import { attachmentStatus, formCatalog, getFormMapping, isFinancialYear, validateFormPayload } from "@mca-autopilot/schemas";
 import {
@@ -26,6 +24,7 @@ import {
   removeCompanyDocument,
   type CreateCompanyInput,
 } from "./api/client.js";
+import { LoginPage } from "./pages/LoginPage.js";
 import { Sidebar } from "./components/layout/Sidebar.js";
 import { Topbar } from "./components/layout/Topbar.js";
 import {
@@ -56,11 +55,6 @@ import type {
 const DEMO_REVIEWER = "R. Kulkarni (CA Partner)";
 
 export default function App() {
-  const [authMode,setAuthMode] = useState<"login"|"signup">("login");
-  const [firstName,setFirstName]=useState("");
-  const [lastName,setLastName]=useState("");
-  const [registrationNotice,setRegistrationNotice]=useState("");
-  const [showPassword,setShowPassword] = useState(false);
   const pilot = import.meta.env.VITE_PILOT==="true";
   const authPreview = !IS_OFFICE_MODE && new URLSearchParams(window.location.search).get("auth") === "preview";
   const [light,setLight] = useState(()=>{
@@ -83,10 +77,6 @@ export default function App() {
     catch(e){setApprovalError(e instanceof Error?e.message:"Unable to load accounts.");}
     finally{setApprovalBusy(false);}
   }
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [loginBusy, setLoginBusy] = useState(false);
   const [reviewFilter,setReviewFilter] = useState<ReviewFilter>("all");
   const [activeScreen, setActiveScreen] = useState<AppScreen>(pilot ? "documents" : "select");
   const [dataMode, setDataMode] = useState<DataMode>("live");
@@ -616,47 +606,26 @@ export default function App() {
   const awaitingReviewCount = fields.filter(f => f.reviewStatus==="pending" && (f.candidates.length || f.validationStatus==="conflict")).length;
 
   if (pilot && liveError && !liveToken) return <main className="p-10"><h1 className="text-2xl">MCA Autopilot</h1><p>{liveError}</p><button onClick={() => window.location.reload()}>Reconnect to local pilot</button></main>;
-  if ((IS_OFFICE_MODE && !officeSession) || authPreview) return (
-    <main className="aurora-auth flex min-h-screen w-full selection:bg-white/30 p-2 transition-all duration-500 lg:h-screen lg:overflow-hidden lg:p-4">
-      <section className="relative hidden lg:flex w-[52%] flex-col items-center justify-end pb-32 px-12 rounded-3xl overflow-hidden shadow-2xl h-full">
-        <video className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline>
-          <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260506_081238_406ed0e3-5d83-436e-a512-0bbff7ec5b95.mp4" type="video/mp4"/>
-        </video>
-        <motion.div className="relative z-10 w-full max-w-xs space-y-8 text-white" initial="hidden" animate="visible" variants={{hidden:{opacity:0},visible:{opacity:1,transition:{staggerChildren:.15,delayChildren:.2}}}}>
-          {[
-            <div className="flex items-center gap-2"><Circle className="fill-white text-white" size={20}/><span className="text-xl font-semibold tracking-tight">WhiteMatrix</span></div>,
-            <div><h1 className="text-4xl font-medium tracking-tight">MCA Autopilot</h1><p className="mt-3 text-white/60 text-sm leading-relaxed">Your intelligent ROC filing workspace.</p></div>,
-            <div className="space-y-3"><StepItem number={1} text="Register your account" active/><StepItem number={2} text="Configure your firm"/><StepItem number={3} text="Activate your workspace"/></div>
-          ].map((child,i)=><motion.div key={i} variants={{hidden:{opacity:0,y:10},visible:{opacity:1,y:0,transition:{duration:.5}}}}>{child}</motion.div>)}
-        </motion.div>
-      </section>
-      <section className="flex-1 flex flex-col items-center justify-center py-12 lg:py-6 px-4 sm:px-12 lg:px-16 xl:px-24 overflow-y-auto lg:overflow-hidden">
-        <motion.div key={authMode} initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.8,ease:"easeOut"}} className="w-full max-w-xl space-y-6">
-          <div className="flex items-center gap-2 text-sm text-[#ffffff]"><ShieldCheck size={18}/> WHITEMATRIX · MCA AUTOPILOT</div>
-          <div><h2 className="text-3xl font-medium tracking-tight">{authMode==="signup"?"Create New Profile":"Welcome back"}</h2><p className="mt-2 text-white/40 text-sm">{authMode==="signup"?"Set up your CA firm workspace.":"Sign in to your office filing workspace."}</p></div>
-          {authPreview && <p className="text-xs text-[#ffffff]">Design preview · no account will be created.</p>}
-          <form className="space-y-4" onSubmit={async e=>{
-            e.preventDefault(); setLoginError("");
-            if(authPreview){setLoginError("Preview only. No account changes made.");return;}
-            setLoginBusy(true);
-            try{if(authMode==="signup"){setRegistrationNotice(await requestAccount(firstName+" "+lastName,loginEmail,loginPassword));setAuthMode("login");}else{setOfficeSession(await fetchOfficeToken(loginEmail,loginPassword));setLoginPassword("");}}
-            catch(error){setLoginError(error instanceof Error?error.message:"Unable to sign in.");}
-            finally{setLoginPassword("");setLoginBusy(false);}
-          }}>
-            {authMode==="signup" && <div className="grid grid-cols-2 gap-4"><InputGroup label="First name" placeholder="First name" type="text" value={firstName} onChange={setFirstName}/><InputGroup label="Last name" placeholder="Last name" type="text" value={lastName} onChange={setLastName}/></div>}
-            <InputGroup label="Work email" placeholder="name@firm.com" type="email" value={loginEmail} onChange={setLoginEmail}/>
-            <div className="relative"><InputGroup label="Password" placeholder="Enter password" type={showPassword?"text":"password"} value={loginPassword} onChange={setLoginPassword} minLength={authMode==="signup"?12:undefined}/><button type="button" aria-label={showPassword?"Hide password":"Show password"} className="absolute right-4 top-9 text-white/50" onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
-            {authMode==="signup" && <p className="text-xs text-white/40">Requires at least 12 characters. Your firm administrator must approve access.</p>}
-            {registrationNotice && <p role="status" className="text-sm text-[#ffffff]">{registrationNotice}</p>}
-            {loginError && <p role="alert" className="text-sm text-white">{loginError}</p>}
-            <button disabled={loginBusy} className="w-full h-14 bg-[#ffffff] text-[#111111] font-semibold rounded-xl hover:bg-[#e5e5e5] active:scale-[0.98] mt-4 disabled:opacity-50">{loginBusy?"Signing in…":authMode==="signup"?"Create Account":"Sign in"}</button>
-          </form>
-          <p className="text-center text-sm text-white/40">{authMode==="signup"?"Member of the team?":"New to MCA Autopilot?"} <button className="text-[#ffffff] font-medium" onClick={()=>{setAuthMode(authMode==="signup"?"login":"signup");setLoginError("");setLoginPassword("");}}>{authMode==="signup"?"Log in":"Create account"}</button></p>
-          {authPreview && <a href="/" className="block text-center text-xs text-white/50">Return to local dashboard</a>}
-        </motion.div>
-      </section>
-    </main>
-  );
+  if ((IS_OFFICE_MODE && !officeSession) || authPreview) {
+    return (
+      <LoginPage
+        onLogin={
+          authPreview
+            ? undefined
+            : async ({ username, password }) => {
+                setOfficeSession(await fetchOfficeToken(username, password));
+              }
+        }
+        onCreateAccount={
+          authPreview
+            ? undefined
+            : async ({ fullName, username, password }) => {
+                await requestAccount(fullName, username, password);
+              }
+        }
+      />
+    );
+  }
 
   return (
     <div data-theme={light?"light":"dark"} className="workspace flex h-dvh overflow-hidden bg-[#101315] text-slate-100">
@@ -690,7 +659,7 @@ export default function App() {
           dataMode={dataMode}
           onToggleDataMode={mode => { if (!IS_OFFICE_MODE) setDataMode(mode); }}
           officeRole={IS_OFFICE_MODE ? officeSession?.role : undefined}
-          onSignOut={IS_OFFICE_MODE && !pilot ? () => { setApprovalOpen(false); setPendingUsers([]); setOfficeSession(null); setLiveToken(null); setLiveApiConnected(false); setLoginError(""); setStatusNotice(null); } : undefined}
+          onSignOut={IS_OFFICE_MODE && !pilot ? () => { setApprovalOpen(false); setPendingUsers([]); setOfficeSession(null); setLiveToken(null); setLiveApiConnected(false); setStatusNotice(null); } : undefined}
           liveApiConnected={liveApiConnected}
         />
 
@@ -896,9 +865,3 @@ export default function App() {
 }
 
 export { App };
-function StepItem({number,text,active=false}:{number:number;text:string;active?:boolean}){
-  return <div className={"flex items-center gap-3 rounded-xl p-3 text-sm "+(active?"bg-[#ffffff] text-[#111111] border border-[#ffffff]":"bg-[#1a1a1a] text-white")}><span className={"grid place-items-center rounded-full w-7 h-7 "+(active?"bg-[#111111] text-white":"bg-white/10 text-white/40")}>{number}</span>{text}</div>;
-}
-function InputGroup({label,placeholder,type,value,onChange,minLength}:{label:string;placeholder:string;type:string;value?:string;onChange?:(v:string)=>void;minLength?:number}){
-  return <label className="block space-y-2"><span className="text-sm font-medium text-white">{label}</span><input required type={type} placeholder={placeholder} value={value} onChange={e=>onChange?.(e.target.value)} minLength={minLength} className="block w-full bg-[#1a1a1a] border-none rounded-xl h-11 px-4 pr-10 text-white placeholder:text-white/20 focus:ring-2 focus:ring-[#ffffff]/40 outline-none"/></label>;
-}

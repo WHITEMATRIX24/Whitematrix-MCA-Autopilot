@@ -22,12 +22,6 @@ export interface MalwareScanResult {
   };
 }
 
-export function sanitizeFilename(filename: string): string {
-  const base = path.basename(filename);
-  const cleaned = base.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._]+|[._]+$/g, "");
-  return cleaned || `document_${randomUUID().slice(0, 8)}`;
-}
-
 export function detectAllowedFileType(
   buffer: Buffer,
   filename: string,

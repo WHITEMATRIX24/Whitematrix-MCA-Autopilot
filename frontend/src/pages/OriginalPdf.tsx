@@ -78,7 +78,7 @@ export function OriginalPdf({
       if (y !== undefined) {
         const row = document.createElement("div");
         row.style.cssText =
-          "position:absolute;inset-inline:0;background:#fbbf2430;border-left:4px solid #d97706;pointer-events:none;height:2.3%";
+          "position:absolute;inset-inline:0;background:#ffd24a4d;outline:1.5px solid #d99a06;pointer-events:none;height:2.3%";
         row.style.top =
           (y * 100 * base.width) / (600 * base.height) - 1.5 + "%";
         box!.append(row);
@@ -99,8 +99,8 @@ export function OriginalPdf({
   }, [pdf, page, y, zoom]);
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      {!error && !pdf && <p>Opening original…</p>}
+      {error && <p role="alert" className="muted p-8 text-center">{error}</p>}
+      {!error && !pdf && <p role="status" className="muted p-8 text-center">Opening the original…</p>}
       <div ref={holder} style={{ width: zoom + "%", position: "relative" }} />
     </>
   );

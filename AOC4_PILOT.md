@@ -10,7 +10,7 @@ Install the Node version in `.nvmrc`, Python 3.12 and PostgreSQL CLI tools on ma
 npm run pilot
 ```
 
-The first run installs the project dependencies and creates a local PostgreSQL database with sample data. The command opens the React app at http://127.0.0.1:4188 and starts a local pilot session automatically. To start from a terminal without opening a browser, use `npm run pilot -- --no-open`. Stop the pilot with Ctrl+C.
+The first run installs the project dependencies and creates a local PostgreSQL database with sample data. The command opens the React app at http://127.0.0.1:4188 and shows the login page. Any username and password open the local pilot session. Choose Employee or CA to pick the workspace. To start from a terminal without opening a browser, use `npm run pilot -- --no-open`. Stop the pilot with Ctrl+C.
 
 Select **Upload AOC-4 PDF**, review the suggested identity and year, then confirm the destination. The first scan and extraction are in memory. Confirmation saves the company and uploads the original. Alternatively use **Add Company**, choose a year and upload supporting files. In **Review fields**, select a field for its source page and **Edit details** for corrections and comparisons. Amber bands indicate approximate source rows. Some fields depend on several rows.
 
@@ -22,8 +22,8 @@ Never serve this repository as a static directory. The ignored pilot folder and 
 
 1. Open Company profile. Inspect the profile, director, auditor, effective dates and history. Initial master verification is simulated using the synthetic CA partner. Select the year to see all five original documents.
 2. Open Review fields and compare the suggestions with original pages. Resolve conflicts, check uncertain values and save any corrections. The system checks the filing again after changes.
-3. Review the complete revision, including reused company details. A CA partner can approve the whole preparation package once when automated checks pass. The same partner may review and approve. This is a pilot with a simulated CA identity.
-4. Download the approved JSON. Change total assets to 12500000.01. The balance check fails, approval is invalidated, and the old snapshot remains downloadable. Restore 12500000 and explicitly approve again.
+3. Review the complete revision, including reused company details. Open Submit for CA approval and send the complete filing. Sign out, then sign in as CA to see it. The pilot server uses one simulated person for both roles and refuses approval by the person who submitted, so final approval stays blocked until the two logins are connected to separate accounts.
+4. To check invalidation, start from an approved filing. Change total assets to 12500000.01. The balance check fails, approval is invalidated, and the old snapshot remains downloadable. Restore 12500000 and explicitly approve again.
 
 ## Implementation boundaries
 
@@ -41,7 +41,7 @@ npm run db:generate
 npm run build
 npm run test:all
 sh server/scripts/test-isolated.sh
-(cd backend && .venv/bin/python -m unittest tests.test_evidence)
+(cd backend && .venv/bin/python -m unittest)
 ```
 
 The standard run skips database integration. The isolated run applies all migrations to an empty disposable socket-only cluster, including the five-document test. For any future real deployment, take and verify a new backup first. Rehearse on a restore, inspect existing migration history and grant a separate non-owner login only the privileges in server/scripts/runtime.sql. Existing DIR-12 documents keep their original keys and have no invented reporting period. The original demo identity is excluded from grants. Provision a real partner and assign access before switching deployments.

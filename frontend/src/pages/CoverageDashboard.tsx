@@ -28,6 +28,11 @@ const METHOD_LABELS: Record<AocPopulationMethod, string> = {
   attachment_or_declaration: "Attachment or declaration",
 };
 
+const STATUS_TONES: Partial<Record<AocCoverageStatus, string>> = {
+  ca_verified: "ok", not_applicable: "ok", extracted_unverified: "info",
+  conflicting_values: "warn", missing_information: "bad",
+};
+
 interface CoverageDashboardProps {
   token: string | null;
   companyId: string;
@@ -97,189 +102,107 @@ export function CoverageDashboard({
     return Array.from(map.entries());
   }, [filteredFields]);
 
-  if (!token || !companyId) {
-    return (
-      <div className="desk">
-        <div className="heading"><h1>AOC-4 564-Field Coverage</h1></div>
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
-          Sign in and select a client company to view live PostgreSQL coverage.
-        </div>
-      </div>
-    );
-  }
-
-  if (!financialYear) {
-    return (
-      <div className="desk">
-        <div className="heading"><h1>AOC-4 564-Field Coverage</h1></div>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-          Select a financial year (e.g. 2025-26) in the topbar to scope this 564-field coverage report.
-        </div>
-      </div>
-    );
-  }
+  const about = report ? `${report.company.name}, CIN ${report.company.cin}, FY ${financialYear}` : `FY ${financialYear}`;
+  const missing = !token || !companyId ? "Select a company to see its coverage."
+    : !financialYear ? "Select a financial year, such as 2025-26, to see its coverage." : null;
 
   return (
-    <div className="desk space-y-5">
+    <div className="desk space-y-4">
       <div className="heading">
         <div>
-          <p className="today">
-            {report ? `${report.company.name} · CIN ${report.company.cin}` : "Live PostgreSQL audit"} · FY {financialYear}
-          </p>
           <h1>AOC-4 · 564-Field Coverage</h1>
+          {!missing && <p className="muted">{about}</p>}
         </div>
-        <button className="action" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Refresh
-        </button>
+        {!missing && <button className="quiet" onClick={() => void load()} disabled={loading}>
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
+        </button>}
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {missing && <p className="ledger muted p-8 text-center">{missing}</p>}
+      {error && <p role="alert" className="note" data-tone="bad">{error}</p>}
+      {!missing && loading && !report && <p role="status" className="muted">Loading coverage…</p>}
 
-      {report && (
+      {!missing && report && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="tiles four">
             {(Object.keys(STATUS_LABELS) as AocCoverageStatus[]).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter((prev) => (prev === status ? "all" : status))}
-                className={`rounded-lg border p-3 text-left transition ${
-                  statusFilter === status
-                    ? "border-teal-600 bg-teal-50"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
-              >
-                <div className="text-xs text-slate-600">{STATUS_LABELS[status]}</div>
-                <div className="mt-1 font-mono text-xl font-semibold text-slate-900">
-                  {report.statusCounts[status]}
-                </div>
+              <button key={status} type="button" className="tile" aria-pressed={statusFilter === status}
+                onClick={() => setStatusFilter((prev) => (prev === status ? "all" : status))}>
+                {STATUS_LABELS[status]}<strong>{report.statusCounts[status]}</strong>
               </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="font-semibold text-slate-800">Population methods:</span>
-            {(Object.keys(METHOD_LABELS) as AocPopulationMethod[]).map((method) => (
-              <button
-                key={method}
-                type="button"
-                onClick={() => setMethodFilter((prev) => (prev === method ? "all" : method))}
-                className={`rounded-full border px-2.5 py-1 ${
-                  methodFilter === method
-                    ? "border-teal-600 bg-teal-50 text-teal-800 font-medium"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
-                }`}
-              >
-                {METHOD_LABELS[method]} ({report.methodCounts[method]})
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search size={15} className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search field #, label, source, or value..."
-                className="w-full rounded border border-slate-200 py-1.5 pl-8 pr-3 text-sm"
-              />
+          <section className="ledger space-y-4 p-5" aria-label="Filters">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="search min-w-[220px] flex-1">
+                <Search size={16} />
+                <input type="text" aria-label="Search fields" value={query} onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by number, label, source or value" />
+              </div>
+              <select aria-label="Filter by section" value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)}>
+                <option value="all">All {report.sections.length} sections</option>
+                {report.sections.map((s) => (
+                  <option key={s.section} value={s.section}>
+                    {s.section} ({s.verified}/{s.total} verified)
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Filter by status" value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as "all" | AocCoverageStatus)}>
+                <option value="all">All statuses</option>
+                {(Object.keys(STATUS_LABELS) as AocCoverageStatus[]).map((s) => (
+                  <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                ))}
+              </select>
             </div>
-            <select
-              aria-label="Filter by section"
-              value={sectionFilter}
-              onChange={(e) => setSectionFilter(e.target.value)}
-              className="rounded border border-slate-200 px-2.5 py-1.5 text-sm"
-            >
-              <option value="all">All 14 sections</option>
-              {report.sections.map((s) => (
-                <option key={s.section} value={s.section}>
-                  {s.section} ({s.verified}/{s.total} verified)
-                </option>
+            <div className="chips" role="group" aria-label="How the value is filled in">
+              {(Object.keys(METHOD_LABELS) as AocPopulationMethod[]).map((method) => (
+                <button key={method} type="button" className="chip" aria-pressed={methodFilter === method}
+                  onClick={() => setMethodFilter((prev) => (prev === method ? "all" : method))}>
+                  {METHOD_LABELS[method]} ({report.methodCounts[method]})
+                </button>
               ))}
-            </select>
-            <select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as "all" | AocCoverageStatus)}
-              className="rounded border border-slate-200 px-2.5 py-1.5 text-sm"
-            >
-              <option value="all">All statuses</option>
-              {(Object.keys(STATUS_LABELS) as AocCoverageStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-            <span className="text-xs text-slate-500 font-mono">
-              Showing {filteredFields.length} / {report.totalFields}
-            </span>
-          </div>
+            </div>
+            <p role="status" className="muted">Showing {filteredFields.length} of {report.totalFields} fields</p>
+          </section>
 
-          <div className="space-y-4">
-            {grouped.map(([section, rows]) => (
-              <details key={section} open className="rounded-lg border border-slate-200 bg-white overflow-hidden">
-                <summary className="cursor-pointer bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-900 border-b border-slate-200">
-                  {section} <span className="font-normal text-slate-500">({rows.length} fields)</span>
-                </summary>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500">
-                      <tr>
-                        <th className="px-3 py-2 w-12">#</th>
-                        <th className="px-3 py-2">Field</th>
-                        <th className="px-3 py-2">Method</th>
-                        <th className="px-3 py-2">Expected source</th>
-                        <th className="px-3 py-2">Extracted / Verified</th>
-                        <th className="px-3 py-2">Source reference</th>
-                        <th className="px-3 py-2">Status</th>
+          {!grouped.length && <p className="ledger muted p-8 text-center">No field matches these filters.</p>}
+          {grouped.map(([section, rows]) => (
+            <details key={section} open className="ledger">
+              <summary className="section-summary">
+                {section} <span>{rows.length} {rows.length === 1 ? "field" : "fields"}</span>
+              </summary>
+              <div className="table-scroll border-t border-(--edge)">
+                <table className="table min-w-[900px] table-fixed">
+                  <colgroup>{[6, 19, 13, 17, 17, 15, 13].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+                  <thead>
+                    <tr>{["#", "Field", "Method", "Expected source", "Value", "Found in", "Status"].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td className="text-(--soft)">{row.id}</td>
+                        <td className="font-medium">{row.field}</td>
+                        <td>{METHOD_LABELS[row.populationMethod]}</td>
+                        <td>{row.expectedSource}</td>
+                        <td className="font-medium">
+                          {row.verifiedValue ?? row.extractedValue ?? "—"}
+                          {row.distinctValues.length > 1 && <span className="tag mt-1" data-tone="warn">{row.distinctValues.length} different values</span>}
+                        </td>
+                        <td>
+                          {row.sourceReferences.length === 0 ? "—" : row.sourceReferences.slice(0, 2).map((ref, i) => (
+                            <div key={i}>{ref.filename ?? "Source"}{ref.location ? `, ${ref.location}` : ref.page ? `, page ${ref.page}` : ""}</div>
+                          ))}
+                        </td>
+                        <td><span className="tag" data-tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</span></td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {rows.map((row) => (
-                        <tr key={row.id} className="hover:bg-slate-50/70 align-top">
-                          <td className="px-3 py-2 font-mono text-slate-500">{row.id}</td>
-                          <td className="px-3 py-2 font-medium text-slate-900">{row.field}</td>
-                          <td className="px-3 py-2 text-slate-600">{METHOD_LABELS[row.populationMethod]}</td>
-                          <td className="px-3 py-2 text-slate-600">{row.expectedSource}</td>
-                          <td className="px-3 py-2 font-mono text-slate-900">
-                            {row.verifiedValue ?? row.extractedValue ?? "—"}
-                            {row.distinctValues.length > 1 && (
-                              <div className="text-[11px] text-orange-700 mt-0.5">
-                                {row.distinctValues.length} conflicting values
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-slate-600">
-                            {row.sourceReferences.length === 0 ? (
-                              "—"
-                            ) : (
-                              row.sourceReferences.slice(0, 2).map((ref, i) => (
-                                <div key={i} className="truncate max-w-[220px]">
-                                  {ref.filename ?? "Source"}
-                                  {ref.location ? ` · ${ref.location}` : ref.page ? ` · p.${ref.page}` : ""}
-                                </div>
-                              ))
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span className="inline-block rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                              {STATUS_LABELS[row.status]}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            ))}
-          </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ))}
         </>
       )}
     </div>

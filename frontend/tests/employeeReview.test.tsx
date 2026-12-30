@@ -143,7 +143,7 @@ async function flush() {
 }
 
 describe("Phase 7 — EmployeeReviewPage", () => {
-  it("blocks Approve All & Forward to CA when blocking validation errors exist and shows passed vs not-executed checks", async () => {
+  it("blocks Submit for CA approval when blocking validation errors exist and shows passed vs not-executed checks", async () => {
     mockEndpoints(true);
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -163,8 +163,8 @@ describe("Phase 7 — EmployeeReviewPage", () => {
 
     const text = container.textContent ?? "";
     expect(text).toContain("FIN-BS-001");
-    expect(text).toContain("Checks Passed (1)");
-    expect(text).toContain("Not Executed — Missing Inputs (1)");
+    expect(text).toContain("Checks passed (1)");
+    expect(text).toContain("Not run, missing inputs (1)");
     expect(text).toContain("04 · Balance sheet");
 
     const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
@@ -173,13 +173,13 @@ describe("Phase 7 — EmployeeReviewPage", () => {
     });
     const buttons = [...container.querySelectorAll("button")];
     const approveBtn = buttons.find((b) =>
-      b.textContent?.includes("Approve All & Forward to CA"),
+      b.textContent?.includes("Submit for CA approval"),
     ) as HTMLButtonElement;
     expect(approveBtn.disabled).toBe(true);
     act(() => root.unmount());
   });
 
-  it("enables and submits Approve All & Forward to CA once validation passes and employee confirms", async () => {
+  it("enables and submits Submit for CA approval once validation passes and employee confirms", async () => {
     const fetchSpy = mockEndpoints(false);
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -199,7 +199,7 @@ describe("Phase 7 — EmployeeReviewPage", () => {
 
     const buttons = [...container.querySelectorAll("button")];
     const approveBtn = buttons.find((b) =>
-      b.textContent?.includes("Approve All & Forward to CA"),
+      b.textContent?.includes("Submit for CA approval"),
     ) as HTMLButtonElement;
     expect(approveBtn.disabled).toBe(true);
 
@@ -218,6 +218,29 @@ describe("Phase 7 — EmployeeReviewPage", () => {
       expect.stringContaining("/employee-approve-all"),
       expect.objectContaining({ method: "POST" }),
     );
+    act(() => root.unmount());
+  });
+
+  it("saves the value shown in the box when it was not edited", async () => {
+    const fetchSpy = mockEndpoints(false);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <EmployeeReviewPage token="tok" company={company} financialYear="2025-26" documents={[]} />,
+      );
+    });
+    await flush();
+    const click = async (label: string) => {
+      const button = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes(label))!;
+      await act(async () => button.click());
+      await flush();
+    };
+    await click("04 · Balance sheet");
+    await click("Save correction");
+    const save = fetchSpy.mock.calls.find(([url]) => String(url).includes("/aoc-fields/totalAssets/correct"));
+    expect(JSON.parse(String(save?.[1]?.body)).value).toBe("12500000");
     act(() => root.unmount());
   });
 });

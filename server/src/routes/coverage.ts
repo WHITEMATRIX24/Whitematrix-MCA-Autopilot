@@ -190,83 +190,22 @@ export function createCoverageRouter(): Router {
           });
           return;
         }
-        const company = await prisma.company.findUnique({
-          where: { id: companyId },
-          select: { cin: true },
-        });
-        if (!company) {
+        const ctx = await loadScopedValidationContext(companyId, financialYear);
+        if (!ctx) {
           res.status(404).json({ error: `Company ${companyId} not found.` });
           return;
         }
-        const filing = await prisma.filing.findFirst({
-          where: { companyId, formType: "AOC-4", financialYear, archivedAt: null },
-          orderBy: { createdAt: "desc" },
-          include: {
-            extractionCandidates: {
-              where: { OR: [{ documentId: null }, { document: { archivedAt: null } }] },
-              orderBy: { createdAt: "desc" },
-            },
-          },
-        });
-        const keyToId = new Map(
-          Object.entries(INVENTORY_ID_TO_KEY).map(([id, key]) => [key, Number(id)]),
-        );
-        const baseCandidates = (filing?.extractionCandidates ?? []).map((c) => {
-          const ref = (c.sourceReference ?? {}) as Record<string, unknown>;
-          const invId =
-            typeof ref.inventoryId === "number"
-              ? ref.inventoryId
-              : keyToId.get(c.fieldKey) ?? null;
-          return {
-            id: c.id,
-            inventoryId: invId,
-            fieldKey: c.fieldKey,
-            value: c.extractedValue,
-            rawValue: typeof ref.raw === "string" ? ref.raw : null,
-            sourceDocumentId: c.documentId,
-            sourceLocation:
-              typeof ref.location === "string" ? ref.location : `Page ${c.sourcePage ?? 1}`,
-            sourcePage: c.sourcePage,
-            method: typeof ref.method === "string" ? ref.method : "unknown",
-            financialPeriod: typeof ref.period === "string" ? ref.period : null,
-            // Values produced by python-v1/statement-v1 are already normalized to INR;
-            // avoid double-multiplying legacy rows that stored the original source unit in ref.unit.
-            unit:
-              ref.method === "python-v1" || ref.method === "statement-v1"
-                ? "inr"
-                : typeof ref.unit === "string"
-                  ? ref.unit
-                  : null,
-            confidence: c.confidenceScore,
-            warning: typeof ref.warning === "string" ? ref.warning : null,
-            origin:
-              ref.origin === "ai_suggestion"
-                ? ("ai_suggestion" as const)
-                : /ocr/i.test(String(ref.method ?? ""))
-                  ? ("ocr" as const)
-                  : ("deterministic" as const),
-            reviewStatus:
-              c.candidateStatus === "rejected"
-                ? ("rejected" as const)
-                : ("pending" as const),
-          };
-        });
-        const suppCandidates = await loadSupplementalCandidates(
-          prisma,
-          companyId,
-          financialYear,
-          baseCandidates,
-        );
-        const mappedCandidates = [...baseCandidates, ...suppCandidates];
         const snapshot = buildFieldMappingSnapshot({
           financialYear,
-          hasCompletedExtraction: Boolean(mappedCandidates.length),
-          candidates: mappedCandidates,
+          hasCompletedExtraction: ctx.candidates.length > 0,
+          candidates: ctx.candidates,
+          values: ctx.values,
         });
         const crossDocumentReport = runCrossDocumentIntelligence({
-          companyCin: company.cin,
+          companyCin: ctx.company.cin,
           financialYear,
-          candidates: mappedCandidates,
+          candidates: ctx.candidates,
+          values: ctx.values,
         });
         res.json({ ...snapshot, crossDocumentReport });
       } catch (err) {
@@ -315,6 +254,7 @@ export function createCoverageRouter(): Router {
       orderBy: { createdAt: "desc" },
       include: {
         fields: {
+          orderBy: { reviewedAt: "asc" },
           select: {
             id: true,
             fieldKey: true,
@@ -357,6 +297,7 @@ export function createCoverageRouter(): Router {
         sourcePage: c.sourcePage,
         method: typeof ref.method === "string" ? ref.method : "unknown",
         financialPeriod: typeof ref.period === "string" ? ref.period : null,
+        // python-v1/statement-v1 values are already normalized to INR; never scale them again.
         unit:
           ref.method === "python-v1" || ref.method === "statement-v1"
             ? "inr"
@@ -374,9 +315,7 @@ export function createCoverageRouter(): Router {
         reviewStatus:
           c.candidateStatus === "rejected"
             ? ("rejected" as const)
-            : verifiedOverrides.has(c.fieldKey)
-              ? ("edited" as const)
-              : ("pending" as const),
+            : ("pending" as const),
       };
     });
     const suppCandidates = await loadSupplementalCandidates(
@@ -633,6 +572,7 @@ export function createCoverageRouter(): Router {
           financialYear,
           hasCompletedExtraction: ctx.candidates.length > 0,
           candidates: ctx.candidates,
+          values: ctx.values,
         });
         const masterVersions = await prisma.masterVersion.findMany({
           where: { companyId, status: "verified" },

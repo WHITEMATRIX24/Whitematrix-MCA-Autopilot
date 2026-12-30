@@ -4,7 +4,7 @@ import { act } from "react";
 import { CompanyDocumentsPage } from "../src/pages/CompanyDocumentsPage.js";
 
 describe("Phase 2 — Guided Document Upload Page", () => {
-  it("shows multi-label checklist, missing docs, manual confirmation flag, and Extract & Map Data button", () => {
+  it("shows multi-label checklist, missing docs, manual confirmation flag, and Extract & map data button", () => {
     const onProceed = vi.fn();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -61,7 +61,6 @@ describe("Phase 2 — Guided Document Upload Page", () => {
               pages: [],
             },
           ]}
-          dataMode="live"
           onCreateCompany={vi.fn()}
           onUploadDocument={vi.fn()}
           onTriggerExtraction={vi.fn()}
@@ -79,7 +78,7 @@ describe("Phase 2 — Guided Document Upload Page", () => {
     expect(container.textContent).toContain("Manual confirmation needed");
 
     const proceedBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Extract & Map Data"),
+      b.textContent?.includes("Extract & map data"),
     );
     expect(proceedBtn).toBeDefined();
     act(() => {

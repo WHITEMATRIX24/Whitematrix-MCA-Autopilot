@@ -6,12 +6,17 @@ The active prototype prepares AOC-4 data for CA review using a synthetic five-do
 
 | Folder | Responsibility |
 | --- | --- |
-| `frontend/` | React + TypeScript/Vite CA dashboard |
+| `frontend/` | React + TypeScript/Vite site: one login, an employee workspace and a CA workspace |
 | `server/` | Node.js + Express, Prisma, PostgreSQL, uploads, OCR, verification and API |
 | `extension/` | Chrome Manifest V3 popup and visible-field autofill |
 | `packages/schemas/` | Versioned filing DTOs, validation and form mappings |
-| `backend/` | Python extraction subprocess, synthetic document generator and legacy FastAPI scaffold |
-| `automation/` | Legacy automation notes |
+| `backend/` | Python extraction subprocess and synthetic document generator |
+
+## Employee and CA workspaces
+
+`npm --workspace=@mca-autopilot/frontend run dev` opens the site with sample data and needs no server or database. Sign in at `/employee/login` or `/ca/login` with any username and password. The browser answers every request from `frontend/src/api/sampleServer.ts` and keeps changes in its own storage. Clear the `mca-sample-v1` entry to start again.
+
+The login does not check credentials yet, so do not deploy this build. To connect the server, replace `signIn` in `frontend/src/App.tsx` with the real login and use the token it returns. Requests carrying any token other than the sample one go to the API.
 
 ## Historical multi-form development notes
 
@@ -99,13 +104,13 @@ Actual `.env` files, uploads, exports, database dumps and generated build files 
 
 ### Account requests (single-firm deployment)
 
-Registration is disabled by default. Enable ALLOW_ACCOUNT_REQUESTS only for a controlled firm environment. New accounts are inactive CA associates; verify the applicant's identity and firm membership independently before an authorized database operator activates the account. Public multi-firm registration is not supported. For local authentication UI testing, use VITE_REQUIRE_LOGIN=true with the Vite development server; production requires HTTPS. The design-only preview remains available at /?auth=preview in local POC mode.
+Registration is disabled by default. Enable ALLOW_ACCOUNT_REQUESTS only for a controlled firm environment. New accounts are inactive CA associates; verify the applicant's identity and firm membership independently before an authorized database operator activates the account. Public multi-firm registration is not supported. The new login page is not connected to account requests yet. Production requires HTTPS.
 
 After independently verifying the applicant and confirming their membership in this firm's deployment, an authorized operator can activate an inactive associate with:
 `npm --workspace=@mca-autopilot/server run approve:user -- staff@example.com --verified-firm-member`.
 Do not activate accounts belonging to other firms. This command is not a substitute for identity verification.
 
 ### Authentication enforcement and tenant boundary
-For controlled single-firm testing, set server REQUIRE_REAL_AUTH=true and frontend VITE_REQUIRE_LOGIN=true together. Provision an administrator first. Synthetic tokens are disabled in this mode and every protected request checks the active database account. Do not enable public multi-firm registration: the current database is single-firm. Separate deployments and databases are required until tenant-scoped authorization, storage and cross-tenant tests are implemented.
+For controlled single-firm testing, set server REQUIRE_REAL_AUTH=true and connect the login page to it first. Provision an administrator first. Synthetic tokens are disabled in this mode and every protected request checks the active database account. Do not enable public multi-firm registration: the current database is single-firm. Separate deployments and databases are required until tenant-scoped authorization, storage and cross-tenant tests are implemented.
 
 </details>

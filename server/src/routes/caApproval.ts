@@ -59,6 +59,7 @@ async function loadCompanyFilingContext(companyId: string, financialYear: string
     orderBy: { createdAt: "desc" },
     include: {
       fields: {
+        orderBy: { reviewedAt: "asc" },
         select: {
           fieldKey: true,
           verifiedValue: true,
@@ -116,9 +117,7 @@ async function loadCompanyFilingContext(companyId: string, financialYear: string
       reviewStatus:
         c.candidateStatus === "rejected"
           ? ("rejected" as const)
-          : verifiedOverrides.has(c.fieldKey)
-            ? ("edited" as const)
-            : ("pending" as const),
+          : ("pending" as const),
     };
   });
   const suppCandidates = await loadSupplementalCandidates(
@@ -145,6 +144,7 @@ async function loadCompanyFilingContext(companyId: string, financialYear: string
     financialYear,
     hasCompletedExtraction: candidates.length > 0,
     candidates,
+    values,
   });
 
   const validation = runValidationEngine({

@@ -28,7 +28,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 function Mark({ name }: { name: "brand" | "refresh" | "shield" | "arrow" | "check" | "globe" }) {
   const paths = {
-    brand: <><path d="M3 18V6l9 7 9-7v12M7 18v-5m10 5v-5"/></>,
+    brand: <><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></>,
     refresh: <><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></>,
     shield: <><path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></>,
     arrow: <><path d="M5 12h14m-6-6 6 6-6 6"/></>,
@@ -142,7 +142,7 @@ export function App() {
       <span className={"connection " + (token ? "online" : busy === "connect" ? "pending" : "offline")}><i/>{token ? "Connected" : busy === "connect" ? "Connecting" : "Offline"}</span>
     </header>
     <section className="content">
-      <div className="intro"><span className="eyebrow">{localWorkspace ? "LOCAL DEVELOPMENT" : "FILING WORKSPACE"}</span><h2>{token ? "Prepare a filing" : localWorkspace ? "Your filing workspace" : "Sign in"}</h2><p>{token ? "Choose a client and load CA-verified information." : localWorkspace ? "Automatically connecting to your local workspace." : "Use your office account to access verified company information."}</p></div>
+      <div className="intro"><h2>{token ? "Prepare a filing" : localWorkspace ? "Your filing workspace" : "Sign in"}</h2><p>{token ? "Choose a client and load CA-verified information." : localWorkspace ? "Automatically connecting to your local workspace." : "Use your office account to access verified company information."}</p></div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {!token ? localWorkspace ? <button className="primary" disabled={!!busy} onClick={() => void connect()}>{busy ? "Connecting…" : "Retry connection"}<Mark name="refresh"/></button> :
       <form className="stack" onSubmit={e => { e.preventDefault(); void connect({ email, password }); }}>
@@ -174,24 +174,24 @@ export function App() {
           <p>Click Copy beside a verified value, then paste into the matching field.</p>
           {profile?.financialYearRequired && <details><summary>Manual steps and documents</summary>
             {profile.manualSteps?.map(step=><p key={step}>{step}</p>)}
-            {profile.requiredDocuments.map(doc=><p key={doc.docType}>{doc.label} · {attachmentStatus(doc,data.verifiedValues)} {doc.conditionNote}</p>)}
+            {profile.requiredDocuments.map(doc=><p key={doc.docType}>{doc.label}: {attachmentStatus(doc,data.verifiedValues)} {doc.conditionNote}</p>)}
           </details>}
-          <div style={{maxHeight:210,overflowY:"auto"}}>
-            {(data.reviewedFields?.length ? data.reviewedFields : Object.entries(data.verifiedValues).map(([key,value])=>({key,label:data.formMapping.fields.find(field=>field.fieldKey===key)?.fieldLabel ?? key,value}))).map(field => <div key={field.key} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0"}}>
-              <div style={{flex:1,minWidth:0}}><span className="small-label">{field.label}</span>
-                {profile?.financialYearRequired && <small style={{display:"block"}}>{profile.fields.find(f=>f.fieldKey===field.key)?.section}</small>}
-                <div style={{userSelect:"all",overflowWrap:"anywhere"}}>{field.value}</div></div>
-              <button type="button" className="secondary" style={{width:"auto",padding:"5px 9px"}} disabled={page==="mca" && data.isSyntheticPocData} onClick={async()=>{try{await navigator.clipboard.writeText(String(field.value));setCopyStatus("Copied "+field.label+". Paste into the matching field.");}catch{setCopyStatus("Copy unavailable. Select the value and press Command+C.");}}}>Copy</button>
+          <div className="values">
+            {(data.reviewedFields?.length ? data.reviewedFields : Object.entries(data.verifiedValues).map(([key,value])=>({key,label:data.formMapping.fields.find(field=>field.fieldKey===key)?.fieldLabel ?? key,value}))).map(field => <div key={field.key} className="value">
+              <div><span className="small-label">{field.label}</span>
+                {profile?.financialYearRequired && <small>{profile.fields.find(f=>f.fieldKey===field.key)?.section}</small>}
+                <div className="copyable">{field.value}</div></div>
+              <button type="button" className="secondary compact" aria-label={"Copy "+field.label} disabled={page==="mca" && data.isSyntheticPocData} onClick={async()=>{try{await navigator.clipboard.writeText(String(field.value));setCopyStatus("Copied "+field.label+". Paste into the matching field.");}catch{setCopyStatus("Copy unavailable. Select the value and press Command+C.");}}}>Copy</button>
             </div>)}
           </div>
           {copyStatus && <p role="status">{copyStatus}</p>}
           {page==="mca" && <p>DIR-12 autofill includes CIN when uniquely identified. Review all populated values.</p>}
         </section>}
         {data && <section className="readiness">
-          {data.isSyntheticPocData && <div className="notice warning">Sample data · Visual preview only on MCA</div>}
-          <div className="readiness-top"><div><span className="small-label">VERIFIED FIELD COMPLETENESS</span><strong>{data.validation.completenessScore}%</strong></div><span className={data.validation.isValid ? "ready" : "review"}>{data.validation.isValid ? "Supported checks passed" : "Needs review"}</span></div>
+          {data.isSyntheticPocData && <div className="notice warning">Sample data. On MCA this is a visual preview only.</div>}
+          <div className="readiness-top"><div><span className="small-label">Verified fields complete</span><strong>{data.validation.completenessScore}%</strong></div><span className={data.validation.isValid ? "ready" : "review"}>{data.validation.isValid ? "Supported checks passed" : "Needs review"}</span></div>
           <div className="progress"><span style={{ width: Math.max(0, Math.min(100, data.validation.completenessScore)) + "%" }}/></div>
-          <p>{data.filing.formType} · {data.filing.financialYear} · {data.filing.formVersion}</p>
+          <p>{data.filing.formType}, FY {data.filing.financialYear}, version {data.filing.formVersion}</p>
           {((localWorkspace && page === "test") || page === "mca") && form === "DIR-12" && <button className="primary" disabled={!!busy || !data.validation.isValid} onClick={() => void fill()}>{busy === "fill" ? "Filling…" : (page==="mca" && (data.isSyntheticPocData || /placeholder|sample|synthetic/i.test(data.company.name)) ? "Preview sample autofill" : "Autofill visible fields")}<Mark name="arrow"/></button>}
           {error && <div className="notice error" role="alert">{error}</div>}
         </section>}

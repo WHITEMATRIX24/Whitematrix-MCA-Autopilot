@@ -1,94 +1,49 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { App } from "../src/App.js";
 
-describe("Document Intelligence Frontend Workspace", () => {
-  it("defaults to Live Mode and allows switching to explicitly labelled Demo Mode", async () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
+(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+afterEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
-    act(() => {
-      root.render(<App />);
-    });
+it("restores the employee session, switches theme, moves between pages and removes a document", async () => {
+  sessionStorage.setItem("mca-session", JSON.stringify({ workspace: "employee", name: "asha" }));
+  history.replaceState(null, "", "/employee/dashboard");
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const until = async (check: () => unknown) => {
+    for (let i = 0; i < 150 && !check(); i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(check()).toBeTruthy();
+  };
+  const press = (label: string) => act(async () =>
+    [...container.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent)?.includes(label))!.click());
+  await act(async () => root.render(<App />));
+  await until(() => container.textContent?.includes("fields verified"));
 
-    expect(container.textContent).toContain("Select company and financial year");
-    expect(container.textContent).toContain("Live API");
+  const theme = container.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Light mode"]')!;
+  expect(theme.getAttribute("aria-checked")).toBe("true");
+  act(() => theme.click());
+  expect(container.querySelector(".workspace")?.getAttribute("data-theme")).toBe("dark");
 
-    const overviewBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Overview"),
-    );
-    act(() => {
-      overviewBtn!.click();
-    });
-    expect(container.textContent).toContain("Document Intelligence Dashboard");
+  await press("Check details");
+  await until(() => container.textContent?.includes("Document Extraction & Verification Workspace"));
+  expect(container.textContent).not.toContain("Approve entire AOC-4");
+  await act(async () => { history.back(); await new Promise((r) => setTimeout(r, 50)); });
+  await until(() => location.pathname === "/employee/dashboard" && container.textContent?.includes("fields verified"));
 
-    const theme = container.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Light mode"]')!;
-    expect(theme.getAttribute("aria-checked")).toBe("true");
-    act(() => theme.click());
-    expect(container.querySelector(".workspace")?.getAttribute("data-theme")).toBe("dark");
-    act(() => theme.click());
-    expect(container.querySelector(".workspace")?.getAttribute("data-theme")).toBe("light");
-
-    const demoBtn = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Demo",
-    );
-    expect(demoBtn).toBeDefined();
-
-    act(() => {
-      demoBtn!.click();
-    });
-
-    expect(container.textContent).toContain("Demo Mode • Synthetic Data");
-
-    const navButton = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Check details"),
-    );
-    act(() => {
-      navButton!.click();
-    });
-
-    expect(container.textContent).toContain("Document Extraction & Verification Workspace");
-    expect(container.textContent).toContain("Company Information");
-    expect(container.textContent).toContain("Director Information");
-
-    const fieldBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Full Name of Director"),
-    );
-    expect(fieldBtn).toBeDefined();
-    act(() => {
-      fieldBtn!.click();
-    });
-    expect(container.textContent).toContain("Save correction");
-    expect(container.textContent).not.toContain("Save & approve");
-    expect(container.textContent).not.toContain("Save for future filings (optional)");
-
-    const docsButton = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Upload documents"),
-    );
-    act(() => {
-      docsButton!.click();
-    });
-    expect(container.textContent).toContain("Add Company");
-
-    const modal=container.querySelector("dialog.remove-dialog") as HTMLDialogElement;
-    modal.showModal=()=>{modal.open=true};
-    modal.close=()=>{modal.open=false;modal.dispatchEvent(new Event("close"))};
-    const remove=container.querySelector<HTMLButtonElement>(".remove-file")!;
-    const count=container.querySelectorAll(".remove-file").length;
-    act(()=>remove.click());
-    expect(modal.open).toBe(true);
-    expect(modal.textContent).toContain("Board_Resolution");
-    act(()=>modal.querySelector("button")!.click());
-    expect(container.querySelectorAll(".remove-file")).toHaveLength(count);
-    act(()=>remove.click());
-    await act(async()=>{modal.querySelector<HTMLButtonElement>(".danger")!.click()});
-    expect(container.querySelectorAll(".remove-file")).toHaveLength(count-1);
-    expect(modal.open).toBe(false);
-    act(() => {
-      root.unmount();
-    });
-    container.remove();
-  });
-});
+  await press("Upload documents");
+  await until(() => container.querySelector(".remove-file"));
+  const modal = container.querySelector("dialog.remove-dialog") as HTMLDialogElement;
+  modal.showModal = () => { modal.open = true; };
+  modal.close = () => { modal.open = false; modal.dispatchEvent(new Event("close")); };
+  const count = container.querySelectorAll(".remove-file").length;
+  act(() => container.querySelector<HTMLButtonElement>(".remove-file")!.click());
+  expect(modal.open).toBe(true);
+  act(() => modal.querySelector("button")!.click());
+  expect(container.querySelectorAll(".remove-file")).toHaveLength(count);
+  act(() => container.querySelector<HTMLButtonElement>(".remove-file")!.click());
+  await act(async () => modal.querySelector<HTMLButtonElement>(".danger")!.click());
+  await until(() => container.querySelectorAll(".remove-file").length === count - 1);
+  act(() => root.unmount());
+  container.remove();
+}, 20000);

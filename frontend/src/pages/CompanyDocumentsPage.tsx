@@ -1,10 +1,9 @@
-import { useRef, useState, type DragEvent } from "react";
-import { Trash2, FileText, Plus, ArrowRight, UploadCloud, LoaderCircle, FileSpreadsheet } from "lucide-react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { Trash2, FileText, Plus, ArrowRight, UploadCloud, LoaderCircle, FileSpreadsheet, CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
 import type { CreateCompanyInput } from "../api/client.js";
 import { AddCompanyModal } from "../components/companies/AddCompanyModal.js";
 import type {
   CompanyRecord,
-  DataMode,
   DocumentRecord,
 } from "../types/workspace.js";
 import { StatusBadge } from "../components/ui/StatusBadge.js";
@@ -15,13 +14,13 @@ interface CompanyDocumentsPageProps {
   financialYear?: string;
   onSelectCompany: (companyId: string) => void;
   documents: DocumentRecord[];
-  dataMode: DataMode;
   onCreateCompany: (payload: CreateCompanyInput) => Promise<void>;
   onUploadDocument: (file: File, docType: string) => Promise<void>;
   onTriggerExtraction: (documentId: string) => void;
   onRemoveDocument?: (id:string)=>Promise<void>;
   onOpenInReview: (documentId: string) => void;
   onProceedToExtraction?: () => void;
+  children?: ReactNode;
 }
 
 const GUIDE_CATEGORIES: Array<{
@@ -51,13 +50,13 @@ export function CompanyDocumentsPage({
   selectedCompanyId,
   financialYear,
   documents,
-  dataMode,
   onCreateCompany,
   onUploadDocument,
   onTriggerExtraction,
   onRemoveDocument,
   onOpenInReview,
   onProceedToExtraction,
+  children,
 }: CompanyDocumentsPageProps) {
 
   const dialog = useRef<HTMLDialogElement>(null);
@@ -111,14 +110,14 @@ export function CompanyDocumentsPage({
   return <div className="desk">
     <div className="heading">
       <div>
-        {financialYear && <p className="today">FY {financialYear} · Step 2</p>}
-        <h1>Documents</h1>
+        <h1>Upload documents</h1>
+        <p className="muted">{financialYear ? `Step 2 of the FY ${financialYear} filing.` : "Step 2 of the filing."} Add the papers the figures come from.</p>
       </div>
-      <div className="flex items-center gap-2">
-        <button className="quiet" onClick={()=>setIsAddModalOpen(true)}><Plus size={15}/> Add Company</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="quiet" onClick={()=>setIsAddModalOpen(true)}><Plus size={15}/> Add company</button>
         {onProceedToExtraction && companyDocs.length > 0 && (
           <button className="action" onClick={onProceedToExtraction}>
-            Extract & Map Data <ArrowRight size={15}/>
+            Extract & map data <ArrowRight size={15}/>
           </button>
         )}
       </div>
@@ -127,26 +126,24 @@ export function CompanyDocumentsPage({
       onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setRemoving(null)}>
       <h2 id="remove-title">Remove document?</h2>
       <p className="my-3 break-all font-medium">{removing?.filename}</p>
-      <p className="muted">{dataMode==="live"
-        ? "This archives the file and withdraws its evidence from review and autofill. The original file, saved company facts and audit history are retained."
-        : "This removes the file and its evidence from this demo session."}</p>
-      {removeError && <p role="alert" className="mt-3 text-rose-300">{removeError}</p>}
+      <p className="muted">This archives the file and withdraws its evidence from review and autofill. The original file, saved company facts and audit history are retained.</p>
+      {removeError && <p role="alert" className="note mt-3" data-tone="bad">{removeError}</p>}
       <div className="flex justify-end gap-3 mt-6">
         <button className="quiet" disabled={busy} onClick={()=>dialog.current?.close()}>Cancel</button>
         <button className="quiet danger" disabled={busy} onClick={confirmRemoval}>{busy?"Removing…":"Remove"}</button>
       </div>
     </dialog>
     <AddCompanyModal isOpen={isAddModalOpen} onClose={()=>setIsAddModalOpen(false)} onSubmit={onCreateCompany}/>
-    {!selectedCompany ? <p className="muted">Add or select a company to upload documents.</p> : <>
+    {children}
+    {!selectedCompany ? <p className="ledger muted p-8 text-center">Add or select a company to upload documents.</p> : <>
       <section className={"dropzone "+(isDragging?"dragging":"")} onDragOver={e=>{e.preventDefault();setIsDragging(true)}}
         onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setIsDragging(false)}} onDrop={onDrop}>
         <div className="papers" aria-hidden="true"><i/><i/><i><UploadCloud size={27} strokeWidth={1.5}/></i></div>
         <div className="relative">
           <h2>{isDragging?"Release to upload":"Drop supporting documents here"}</h2>
-          <p className="muted">For {selectedCompany.name}</p>
-          <p className="muted">PDF, JPG, PNG, Word, Excel or CSV · 25 MB per file</p>
+          <p className="muted">For {selectedCompany.name}. PDF, JPG, PNG, Word, Excel or CSV, up to 25 MB each.</p>
           <p className="muted">Auto-detect keeps recognised signed AOC-4 and Board forms separate for comparison. Expand a file to see its evidence.</p>
-          <select className="classification" aria-label="Document category" value={docType} onChange={e=>setDocType(e.target.value)}>
+          <select className="mt-3" aria-label="Document category" value={docType} onChange={e=>setDocType(e.target.value)}>
             <option value="unclassified">Auto-detect type</option>
             <option value="board_resolution">Board resolution</option>
             <option value="previous_roc_filing">AOC-4 as input</option>
@@ -163,37 +160,25 @@ export function CompanyDocumentsPage({
             accept={ACCEPTED_EXTENSIONS.join(",")} onChange={e=>{void handleFiles(e.target.files);e.target.value=""}}/>
         </label>
       </section>
-      {queueNote && <p role="status" className="mt-3 text-sm text-teal-300">{queueNote}</p>}
-      {uploadError && <p role="alert" className="mt-3 text-sm text-rose-300">{uploadError}</p>}
-      <section aria-label="Document checklist" className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      {queueNote && <p role="status" className="note mt-4">{queueNote}</p>}
+      {uploadError && <p role="alert" className="note mt-4" data-tone="bad">{uploadError}</p>}
+      <ul aria-label="Document checklist" className="ledger checklist">
         {GUIDE_CATEGORIES.map(cat => {
           const present = companyDocs.some(d => {
             const labels = d.detectedLabels?.length ? d.detectedLabels : [d.docType];
             if (cat.key === "trial_balance_schedule" && ["xlsx", "csv"].includes(d.fileType)) return true;
             return labels.some(l => cat.matchLabels.includes(l));
           });
-          return (
-            <div
-              key={cat.key}
-              className={`rounded-lg border px-3 py-2 text-xs ${
-                present
-                  ? "border-teal-300 bg-teal-50/70 text-teal-900"
-                  : cat.required
-                    ? "border-amber-300 bg-amber-50/70 text-amber-900"
-                    : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              <div className="font-medium">{cat.label}</div>
-              <div className="mt-0.5 text-[11px] opacity-80">
-                {present ? "Uploaded" : cat.required ? "Missing (required)" : "Optional / conditional"}
-              </div>
-            </div>
-          );
+          const Icon = present ? CircleCheck : cat.required ? CircleAlert : CircleDashed;
+          return <li key={cat.key} data-tone={present ? "ok" : cat.required ? "warn" : undefined}>
+            <Icon size={18}/><div>{cat.label}
+              <small>{present ? "Uploaded" : cat.required ? "Missing (required)" : "Optional or conditional"}</small></div>
+          </li>;
         })}
-      </section>
+      </ul>
       <h2 className="list-title">Uploaded files <span>{companyDocs.length}</span></h2>
       <div className="ledger">
-        {!companyDocs.length && <p className="muted p-7 text-center">Your uploaded files will appear here.</p>}
+        {!companyDocs.length && <p className="muted p-8 text-center">Your uploaded files will appear here.</p>}
         {companyDocs.map(doc=>{
           const sheet=["xlsx","csv"].includes(doc.fileType);
           const Icon=sheet?FileSpreadsheet:FileText;
@@ -220,11 +205,11 @@ export function CompanyDocumentsPage({
             <div className="file-state"><StatusBadge status={doc.processingStatus}/>
               {["infected","error"].includes(doc.scanStatus)&&<StatusBadge status={doc.scanStatus}/>}
               {doc.processingStatus === "failed" && doc.errorMessage && (
-                <div className="text-[11px] text-red-600 dark:text-red-400 max-w-[260px] text-right mt-1">
+                <div className="max-w-[260px] text-right text-xs mt-1">
                   {doc.errorMessage}
                 </div>
               )}</div>
-            {["failed","uploaded"].includes(doc.processingStatus)&&<button className="quiet" onClick={()=>onTriggerExtraction(doc.id)}>Extract</button>}
+            {["failed","uploaded"].includes(doc.processingStatus)&&<button className="quiet small" onClick={()=>onTriggerExtraction(doc.id)}>Extract</button>}
             <button className="review-link" aria-label={"Review "+doc.filename} onClick={()=>onOpenInReview(doc.id)}><span>Review</span><ArrowRight size={15}/></button>
             {onRemoveDocument && <button className="remove-file" title="Remove document" aria-label={"Remove "+doc.filename}
               onClick={()=>{setRemoving(doc);setRemoveError("");dialog.current?.showModal()}}><Trash2 size={16}/></button>}

@@ -1,4 +1,5 @@
 import {
+  INVENTORY_ID_TO_KEY,
   classifyPopulationMethod,
   loadAocInventory,
   loadAocSourceRegistry,
@@ -297,6 +298,43 @@ function createEmptyMethodCounts(): Record<PopulationMethod, number> {
   };
 }
 
+const REVIEWED_LOCATION = "Reviewed value";
+
+/**
+ * Replace current-year extractions with the reviewer's value, one entry per inventory field.
+ * `values` is ordered oldest review first; the latest wins when two keys address one field.
+ */
+export function applyReviewedValues(
+  candidates: MappingCandidateInput[],
+  values: Record<string, string>,
+  financialYear: string,
+): MappingCandidateInput[] {
+  let result = candidates;
+  for (const [key, value] of Object.entries(values)) {
+    const direct = /^inventory(\d+)$/.exec(key);
+    let ids = direct
+      ? [Number(direct[1])]
+      : Object.keys(INVENTORY_ID_TO_KEY).map(Number).filter((id) => INVENTORY_ID_TO_KEY[id] === key);
+    if (!ids.length) {
+      ids = [...new Set(candidates.flatMap((c) => (c.fieldKey === key && c.inventoryId ? [c.inventoryId] : [])))];
+      // One extraction key covering unrelated fields does not say which field was reviewed.
+      if (ids.length > 1) continue;
+    }
+    result = result.filter(
+      (c) =>
+        (c.financialPeriod && c.financialPeriod !== financialYear) ||
+        !(c.inventoryId ? ids.includes(c.inventoryId) : c.fieldKey === key),
+    );
+    for (const inventoryId of ids.length ? ids : [null]) {
+      result = [...result, {
+        inventoryId, fieldKey: key, value, sourceLocation: REVIEWED_LOCATION, method: "manual",
+        financialPeriod: financialYear, origin: "manual", reviewStatus: "edited",
+      }];
+    }
+  }
+  return result;
+}
+
 /**
  * Reconcile extracted candidates against all 564 versioned AOC-4 definitions.
  * Enforces strict FY isolation, preserves conflicts, and flags OCR numeric mismatches.
@@ -304,12 +342,18 @@ function createEmptyMethodCounts(): Record<PopulationMethod, number> {
 export function buildFieldMappingSnapshot(params: {
   financialYear: string;
   candidates: MappingCandidateInput[];
+  values?: Record<string, string>;
   hasCompletedExtraction: boolean;
   confirmedNotApplicableIds?: number[];
 }): MappingSnapshot {
   const definitions = getVersionedFieldDefinitions();
   const naSet = new Set(params.confirmedNotApplicableIds ?? []);
   const byId = new Map<number, MappingCandidateInput[]>();
+  const reviewed = new Map(
+    applyReviewedValues(params.candidates, params.values ?? {}, params.financialYear)
+      .filter((c) => c.sourceLocation === REVIEWED_LOCATION)
+      .map((c) => [c.inventoryId, c.value]),
+  );
 
   for (const c of params.candidates) {
     if (!c.inventoryId || c.inventoryId < 1 || c.inventoryId > 564) continue;
@@ -371,7 +415,26 @@ export function buildFieldMappingSnapshot(params: {
       if (c.warning) warnings.push(c.warning);
     }
 
-    const valued = scoped.filter((c) => c.value !== null && c.value.trim() !== "");
+    const reviewedValue = reviewed.get(def.id)?.trim();
+    if (reviewedValue) {
+      statusCounts.approved += 1;
+      return {
+        definition: def,
+        status: "approved",
+        selectedValue: reviewedValue,
+        candidates: scoped,
+        rejectedPriorYearCount: rejectedPrior,
+        hasConflict: false,
+        ocrNumericAnomaly: false,
+        ocrReviewRequired: false,
+        warnings: [...new Set(warnings)],
+      };
+    }
+
+    // A reviewer who cleared the value rejected every extraction for this field.
+    const valued = reviewedValue === ""
+      ? []
+      : scoped.filter((c) => c.value !== null && c.value.trim() !== "");
     if (!valued.length) {
       let status: Phase5FieldStatus;
       if (def.populationMethod === "mca_portal_lookup") {

@@ -84,10 +84,6 @@ export function isExternalAiAuthorized(auth: ExternalAiAuthorization = {}): bool
   return auth.externalAiAuthorized === true && process.env.ALLOW_EXTERNAL_AI === "true";
 }
 
-export function isAiEnabled(): boolean {
-  return getAiMode() !== "none";
-}
-
 export function getAiModel(mode: AiMode = getAiMode()): string {
   if (mode === "gemini") {
     return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;

@@ -11,11 +11,9 @@ export type AppScreen =
   | "documents"
   | "extraction"
   | "employee_review"
-  | "ca_review"
+  | "submit"
   | "coverage"
   | "facts";
-
-export type DataMode = "demo" | "live";
 
 export type ExtractionCategory =
   | "Company Information"
@@ -127,15 +125,6 @@ export interface VerifiedCompanyFact {
   reviewedBy: string;
   verifiedAt: string;
   history: FactVersionEntry[];
-}
-
-export interface ActivityLogEntry {
-  id: string;
-  timestamp: string;
-  actor: string;
-  action: string;
-  target: string;
-  status: "info" | "success" | "warning" | "error";
 }
 
 export type ReviewFilter = "all" | "pending" | "conflict" | "verified";

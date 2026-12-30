@@ -17,18 +17,13 @@ if (existsSync(rootEnv) || existsSync(serverEnv)) {
 }
 const password = randomBytes(24).toString("hex");
 const jwtSecret = randomBytes(32).toString("hex");
-const legacySecret = randomBytes(32).toString("hex");
 const database = "mca_autopilot_dev";
 const databaseUrl = "postgresql://roc_admin:" + password + "@127.0.0.1:5432/" + database;
 const rootContents = [
   "# Local development only; never commit this file.",
   "POSTGRES_HOST=127.0.0.1", "POSTGRES_PORT=5432", "POSTGRES_USER=roc_admin",
   "POSTGRES_PASSWORD=" + password, "POSTGRES_DB=" + database,
-  "APP_NAME=MCA Autopilot", "APP_ENV=development", "DEBUG=true",
-  "API_V1_PREFIX=/api/v1", "SECRET_KEY=" + legacySecret, "ACCESS_TOKEN_EXPIRE_MINUTES=60",
-  "ALGORITHM=HS256", "DATABASE_URL=" + databaseUrl, "STORAGE_BACKEND=local",
-  "LOCAL_STORAGE_PATH=./storage/documents", "MAX_UPLOAD_SIZE_MB=25",
-  "OCR_PROVIDER=mock", "AI_EXTRACTION_PROVIDER=mock", 'CORS_ORIGINS=["http://localhost:5173"]', ""
+  ""
 ].join("\n");
 const serverContents = [
   "# Local development only; never commit this file.",

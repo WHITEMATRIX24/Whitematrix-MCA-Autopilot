@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { API_BASE } from "../api/client.js";
+import { API_BASE, request } from "../api/client.js";
 import type { ExtractionFieldItem } from "../types/workspace.js";
 
 type Revision = {
@@ -34,7 +34,7 @@ export function Checks({
     const controller = new AbortController();
     set(undefined);
     notify("");
-    fetch(url, {
+    request(url, {
       headers: { Authorization: "Bearer " + token },
       signal: controller.signal,
     })
@@ -51,7 +51,7 @@ export function Checks({
     return () => controller.abort();
   }, [url, fields, token]);
   const r = report?.current;
-  if (!r) return <p>{message || "Loading validation…"}</p>;
+  if (!r) return <p role="status" className="muted mt-4">{message || "Loading checks…"}</p>;
   const approved = r.trigger === "approval",
     ready = !r.automated.length;
   async function approve(revision: number) {
@@ -63,7 +63,7 @@ export function Checks({
       return;
     lock(true);
     try {
-      const response = await fetch(url, {
+      const response = await request(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -82,9 +82,9 @@ export function Checks({
     }
   }
   return (
-    <section id="package-review" className="master ledger mb-4 p-5">
-      <h2 className="font-semibold">
-        AOC-4 preparation · FY {r.snapshot.year} · Revision {r.revision}
+    <section id="package-review" className="ledger mt-4 space-y-3 p-6">
+      <h2>
+        Automatic checks for FY {r.snapshot.year}, revision {r.revision}
       </h2>
       <p role="status">
         {approved
@@ -92,13 +92,13 @@ export function Checks({
           : ready
             ? "Ready for CA approval"
             : "In review"}{" "}
-        · {r.automated.length} automated issues · {Object.keys(r.snapshot.values).length} values in this revision
+with {r.automated.length} automated {r.automated.length === 1 ? "issue" : "issues"} and {Object.keys(r.snapshot.values).length} values in this revision.
       </p>
       {!approved && !!report.approvals.length && (
         <p>Earlier approval invalidated. A new approval is required.</p>
       )}
       {!!r.automated.length && (
-        <ul className="my-3 list-disc pl-5">
+        <ul className="list-disc space-y-1 pl-5">
           {r.automated.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
@@ -107,31 +107,30 @@ export function Checks({
       {!!r.pending.length && (
         <details>
           <summary>{r.pending.length} extracted values included in the single review</summary>
-          {r.pending.map(k=>fields.find(f=>f.fieldKey===k)?.fieldLabel??k).join(", ")}
+          <p className="muted">{r.pending.map(k=>fields.find(f=>f.fieldKey===k)?.fieldLabel??k).join(", ")}</p>
         </details>
       )}
-      <details className="my-2">
+      <details>
         <summary>Review all values and reused company details</summary>
-        {Object.entries(r.snapshot.values).map(([k, v]) => (
-          <p key={k}>
-            {fields.find(f=>f.fieldKey===k)?.fieldLabel??k} · {v}
-            {r.snapshot.reused[k] ? " · Verified company profile" : ""}
-          </p>
-        ))}
+        <dl className="snapshot">
+          {Object.entries(r.snapshot.values).map(([k, v]) => <div key={k}>
+            <dt>{fields.find(f=>f.fieldKey===k)?.fieldLabel??k}</dt>
+            <dd>{v}{r.snapshot.reused[k] && <small>From the verified company profile</small>}</dd>
+          </div>)}
+        </dl>
       </details>
-      {!approved && fields.some(f=>f.validationStatus==="uncertain") && <div className="my-3">
+      {!approved && fields.some(f=>f.validationStatus==="uncertain") && <div>
         <strong>Check these suggestions against the original before approving</strong>
-        {fields.filter(f=>f.validationStatus==="uncertain").map(f=><p key={f.id}>{f.fieldLabel} · {f.extractedValue} · {f.sourceDocumentName} p. {f.pageNumber}</p>)}
+        {fields.filter(f=>f.validationStatus==="uncertain").map(f=><p key={f.id} className="muted">{f.fieldLabel}: {f.extractedValue} ({f.sourceDocumentName}, page {f.pageNumber})</p>)}
       </div>}
       {partner && !approved && (
-        <button disabled={!ready || busy} onClick={() => approve(r.revision)}>
+        <button className="action" disabled={!ready || busy} onClick={() => approve(r.revision)}>
           Approve entire AOC-4
         </button>
       )}
       {report.approvals.map((a) => (
         <p key={a.revision}>
           <a
-            className="underline"
             download={"AOC-4-" + a.snapshot.year + "-r" + a.revision + ".json"}
             href={
               "data:application/json;charset=utf-8," +
@@ -139,11 +138,11 @@ export function Checks({
             }
           >
             Download {r.revision === a.revision ? "approved" : "historical"}{" "}
-            snapshot · r{a.revision} · {new Date(a.createdAt).toLocaleString()}
+            snapshot, revision {a.revision}, {new Date(a.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
           </a>
         </p>
       ))}
-      <p role="alert">{message}</p>
+      {message && <p role="alert" className="note" data-tone="bad">{message}</p>}
     </section>
   );
 }

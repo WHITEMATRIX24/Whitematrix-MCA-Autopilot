@@ -25,24 +25,6 @@ export type NormalizationRule =
   | "collapseWhitespace"
   | "digitsOnly";
 
-export interface SourceReference {
-  documentId: string;
-  filename?: string;
-  page: number | null;
-  snippet?: string;
-  sheet?: string;
-  cell?: string;
-}
-
-export interface ConflictCandidateSummary {
-  candidateId: string;
-  documentId: string | null;
-  filename?: string;
-  sourcePage: number | null;
-  extractedValue: string | null;
-  confidenceScore: number | null;
-}
-
 export interface DocumentRequirement {
   docType: string;
   label: string;
@@ -87,34 +69,6 @@ export interface FormMappingDefinition {
   sources?: string[];
   manualSteps?: string[];
   linkedForms?: {formType: string; note?: string; when?: {field:string; equals:string}}[];
-}
-
-export interface ExtractedCandidateDto {
-  id: string;
-  filingId: string;
-  documentId: string | null;
-  fieldKey: string;
-  extractedValue: string | null;
-  confidenceScore: number | null;
-  sourcePage: number | null;
-  sourceReference: SourceReference | null;
-  candidateStatus: "pending" | "selected" | "superseded" | "rejected";
-}
-
-export interface FilingFieldDto {
-  id: string;
-  filingId: string;
-  fieldKey: string;
-  fieldLabel: string;
-  section: string;
-  dataType: string;
-  verifiedValue: string | null;
-  selectedCandidateId: string | null;
-  sourceCompanyFactId: string | null;
-  validationStatus: ValidationStatus;
-  validationMessage: string | null;
-  conflictSummary: ConflictCandidateSummary[] | null;
-  reviewStatus: ReviewStatus;
 }
 
 export interface ValidationIssue {

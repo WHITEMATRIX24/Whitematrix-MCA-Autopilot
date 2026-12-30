@@ -7,11 +7,17 @@ import type {
 } from "../types/workspace.js";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
-export const IS_OFFICE_MODE = import.meta.env.MODE !== "test" || import.meta.env.VITE_REQUIRE_LOGIN === "true" || !/^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE);
+/** Marks the local sample session. Its requests are answered in the browser and never leave it. */
+export const SAMPLE_TOKEN = "sample-session";
+
+export const request: typeof fetch = async (input, init) =>
+  new Headers(init?.headers).get("Authorization") === `Bearer ${SAMPLE_TOKEN}`
+    ? (await import("./sampleServer.js")).sampleRequest(String(input).slice(API_BASE.length), init)
+    : fetch(input, init);
 
 export async function fetchOfficeToken(email: string, password: string): Promise<{ accessToken: string; role: string }> {
   if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Office sign-in requires an HTTPS API.");
-  const res = await fetch(API_BASE + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+  const res = await request(API_BASE + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.accessToken) throw new Error(data.error || "Unable to sign in.");
   return data;
@@ -26,51 +32,12 @@ export interface HealthStatusResponse {
   timestamp: string;
 }
 
-export interface ApiContractItem {
-  endpoint: string;
-  method: "GET" | "POST" | "PATCH";
-  purpose: string;
-  implemented: boolean;
-}
-
-export const BACKEND_API_CONTRACTS: ApiContractItem[] = [
-  { endpoint: "/api/v1/health", method: "GET", purpose: "Server & PostgreSQL health", implemented: true },
-  { endpoint: "/api/v1/auth/poc-token", method: "POST", purpose: "Dev/POC JWT token", implemented: true },
-  { endpoint: "/api/v1/companies", method: "GET", purpose: "Authorized active companies", implemented: true },
-  { endpoint: "/api/v1/companies", method: "POST", purpose: "Register new client company", implemented: true },
-  { endpoint: "/api/v1/companies/:id", method: "PATCH", purpose: "Update client company details", implemented: true },
-  { endpoint: "/api/v1/companies/:id/archive", method: "POST", purpose: "Archive client company (preserve history)", implemented: true },
-  { endpoint: "/api/v1/companies/:id/documents", method: "GET", purpose: "List company documents & OCR status", implemented: true },
-  { endpoint: "/api/v1/companies/:id/documents", method: "POST", purpose: "Upload PDF/JPG/PNG & enqueue OCR job", implemented: true },
-  { endpoint: "/api/v1/companies/:id/documents/:docId/file", method: "GET", purpose: "Stream original uploaded document", implemented: true },
-  { endpoint: "/api/v1/jobs/:jobId", method: "GET", purpose: "Poll async OCR/extraction job status", implemented: true },
-  { endpoint: "/api/v1/companies/:id/extraction-review", method: "GET", purpose: "AOC-4 fields & competing candidates", implemented: true },
-  { endpoint: "/api/v1/filings/:id/fields/:fieldKey/review", method: "POST", purpose: "Approve / correct / reject field", implemented: true },
-  { endpoint: "/api/v1/filings/:id/fields/:fieldKey/promote", method: "POST", purpose: "Save approved field to company_facts", implemented: true },
-  { endpoint: "/api/v1/companies/:id/facts", method: "GET", purpose: "Verified company facts & version history", implemented: true },
-  { endpoint: "/api/v1/companies/:id/autofill/:formType", method: "GET", purpose: "Verified autofill payload for extension", implemented: true },
-];
-
 export async function fetchServerHealth(): Promise<HealthStatusResponse> {
-  const res = await fetch(`${API_BASE}/health`);
+  const res = await request(`${API_BASE}/health`);
   if (!res.ok) {
     throw new Error(`Health check failed (${res.status})`);
   }
   return (await res.json()) as HealthStatusResponse;
-}
-
-export async function fetchPocToken(): Promise<string> {
-  if (IS_OFFICE_MODE) throw new Error("Office sign-in is required.");
-  const res = await fetch(`${API_BASE}/auth/poc-token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ role: "ca_partner" }),
-  });
-  if (!res.ok) {
-    throw new Error(`Auth failed (${res.status})`);
-  }
-  const data = (await res.json()) as { accessToken: string };
-  return data.accessToken;
 }
 
 export interface CreateCompanyInput {
@@ -87,7 +54,7 @@ export async function createCompany(
   token: string,
   payload: CreateCompanyInput,
 ): Promise<CompanyRecord> {
-  const res = await fetch(`${API_BASE}/companies`, {
+  const res = await request(`${API_BASE}/companies`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -106,7 +73,7 @@ export async function createCompany(
 }
 
 export async function fetchLiveCompanies(token: string): Promise<CompanyRecord[]> {
-  const res = await fetch(`${API_BASE}/companies`, {
+  const res = await request(`${API_BASE}/companies`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -141,7 +108,7 @@ export async function fetchCompanyDocuments(
   token: string,
   companyId: string,year="",
 ): Promise<DocumentRecord[]> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/documents?financialYear=${encodeURIComponent(year)}`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/documents?financialYear=${encodeURIComponent(year)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -165,11 +132,11 @@ export async function fetchCompanyDocuments(
     errorMessage: d.errorMessage ?? null,
     uploadedAt: d.uploadedAt,
     uploadedBy: "Authorized CA User",
-    objectUrl: `${API_BASE}/companies/${d.companyId}/documents/${d.id}/file`,
+    objectUrl: token === SAMPLE_TOKEN ? undefined : `${API_BASE}/companies/${d.companyId}/documents/${d.id}/file`,
     pages: (d.ocrMetadata?.pages ?? []).map((p) => ({
       pageNumber: p.pageNumber,
       heading: `${d.filename} — Page ${p.pageNumber}`,
-      lines: [p.text],
+      lines: p.text.split("\n"),
       highlights: {},
     })),
   }));
@@ -180,7 +147,7 @@ export async function triggerDocumentExtraction(
   companyId: string,
   documentId: string,
 ): Promise<{ jobId: string }> {
-  const res = await fetch(
+  const res = await request(
     `${API_BASE}/companies/${companyId}/documents/${documentId}/extract`,
     {
       method: "POST",
@@ -208,7 +175,7 @@ export async function uploadCompanyDocument(
   form.append("formType", formType);
   if (financialYear) form.append("financialYear",financialYear);
 
-  const res = await fetch(`${API_BASE}/companies/${companyId}/documents`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/documents`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: form,
@@ -227,7 +194,7 @@ export async function fetchJobStatus(
   token: string,
   jobId: string,
 ): Promise<{ status: string; currentStage: string | null; errorMessage: string | null; resultSummary?: {formType?: string; financialYear?: string} }> {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}`, {
+  const res = await request(`${API_BASE}/jobs/${jobId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -251,7 +218,7 @@ export async function fetchExtractionReview(
   formType = "AOC-4",
   financialYear = "",
 ): Promise<{ filingId: string | null; fields: ExtractionFieldItem[] }> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/extraction-review?formType=${encodeURIComponent(formType)}&financialYear=${encodeURIComponent(financialYear)}`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/extraction-review?formType=${encodeURIComponent(formType)}&financialYear=${encodeURIComponent(financialYear)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -345,7 +312,7 @@ export async function submitFieldReview(
   fieldKey: string,
   body: { action: "approve" | "select" | "correct" | "reject"; candidateId?: string; correctedValue?: string },
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/filings/${filingId}/fields/${fieldKey}/review`, {
+  const res = await request(`${API_BASE}/filings/${filingId}/fields/${fieldKey}/review`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -364,7 +331,7 @@ export async function promoteFieldToFact(
   filingId: string,
   fieldKey: string,
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/filings/${filingId}/fields/${fieldKey}/promote`, {
+  const res = await request(`${API_BASE}/filings/${filingId}/fields/${fieldKey}/promote`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -378,7 +345,7 @@ export async function fetchCompanyFacts(
   token: string,
   companyId: string,
 ): Promise<VerifiedCompanyFact[]> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/facts`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/facts`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -439,7 +406,7 @@ export async function fetchCompanyFacts(
 }
 
 export async function removeCompanyDocument(token:string, companyId:string, documentId:string) {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/documents/${documentId}`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/documents/${documentId}`, {
     method:"DELETE", headers:{Authorization:"Bearer "+token},
   });
   if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error ?? "Could not remove document.");
@@ -447,18 +414,18 @@ export async function removeCompanyDocument(token:string, companyId:string, docu
 
 export async function requestAccount(fullName:string,email:string,password:string):Promise<string>{
   if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Registration requires HTTPS.");
-  const res=await fetch(API_BASE+"/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,email,password})});
+  const res=await request(API_BASE+"/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,email,password})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok) throw new Error(data.error || "Registration failed.");
   return data.message;
 }
 
 export async function listPendingUsers(token:string):Promise<{id:string;email:string;fullName:string}[]>{
- const r=await fetch(API_BASE+"/auth/pending-users",{headers:{Authorization:"Bearer "+token}});
+ const r=await request(API_BASE+"/auth/pending-users",{headers:{Authorization:"Bearer "+token}});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load accounts.");return d.users;
 }
 export async function approvePendingUser(token:string,id:string){
- const r=await fetch(API_BASE+"/auth/pending-users/"+encodeURIComponent(id)+"/approve",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({verifiedFirmMember:true})});
+ const r=await request(API_BASE+"/auth/pending-users/"+encodeURIComponent(id)+"/approve",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({verifiedFirmMember:true})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"Approval failed.");
 }
 
@@ -539,7 +506,7 @@ export async function fetchAocCoverage(
   financialYear: string,
 ): Promise<AocCoverageReport> {
   const qs = new URLSearchParams({ financialYear });
-  const res = await fetch(`${API_BASE}/companies/${companyId}/aoc-coverage?${qs}`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/aoc-coverage?${qs}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -577,7 +544,7 @@ export async function fetchCompanyMasterSummary(
   token: string,
   companyId: string,
 ): Promise<CompanyMasterSummary> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/master`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/master`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -591,7 +558,7 @@ export async function archiveCompany(
   token: string,
   companyId: string,
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/archive`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/archive`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -606,7 +573,7 @@ export async function ensureFinancialYear(
   companyId: string,
   label: string,
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/master`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/master`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -729,7 +696,7 @@ export async function fetchAocMapping(
   companyId: string,
   financialYear: string,
 ): Promise<AocMappingSnapshot> {
-  const res = await fetch(
+  const res = await request(
     `${API_BASE}/companies/${companyId}/aoc-mapping?${new URLSearchParams({ financialYear })}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
@@ -745,7 +712,7 @@ export async function fetchAocValidation(
   companyId: string,
   financialYear: string,
 ): Promise<AocValidationReport> {
-  const res = await fetch(
+  const res = await request(
     `${API_BASE}/companies/${companyId}/aoc-validation?${new URLSearchParams({ financialYear })}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
@@ -761,7 +728,7 @@ export async function fetchEmployeeApprovalStatus(
   companyId: string,
   financialYear: string,
 ): Promise<EmployeeApprovalStatus> {
-  const res = await fetch(
+  const res = await request(
     `${API_BASE}/companies/${companyId}/employee-approval-status?${new URLSearchParams({ financialYear })}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
@@ -777,7 +744,7 @@ export async function saveEmployeeFieldCorrection(
   fieldKey: string,
   payload: { financialYear: string; value: string; fieldLabel: string; section: string },
 ): Promise<void> {
-  const res = await fetch(
+  const res = await request(
     `${API_BASE}/companies/${companyId}/aoc-fields/${encodeURIComponent(fieldKey)}/correct`,
     {
       method: "PATCH",
@@ -805,7 +772,7 @@ export async function submitEmployeeApproveAll(
     notes?: string;
   },
 ): Promise<{ status: string; approval: { id: string; revision: number; createdAt: string } }> {
-  const res = await fetch(`${API_BASE}/companies/${companyId}/employee-approve-all`, {
+  const res = await request(`${API_BASE}/companies/${companyId}/employee-approve-all`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -823,3 +790,91 @@ export async function submitEmployeeApproveAll(
   }
   return { status: body.status!, approval: body.approval! };
 }
+
+export type ReviewIssue = { ruleId: string; severity: string; reason: string };
+
+export interface CaQueueItem {
+  filingId: string;
+  companyId: string;
+  companyName: string;
+  companyCin: string;
+  financialYear: string;
+  status: string;
+  datasetRevision: number;
+  datasetHash: string | null;
+  employeeEmail: string | null;
+  employeeApprovedAt: string | null;
+  caApprovedAt: string | null;
+  lastReturnRemarks: string | null;
+  /** Not sent by the server yet; the sample session supplies both. */
+  blockers?: string[];
+  approvals?: Array<{ revision: number; approvedAt: string; approvedBy: string; invalidatedAt: string | null }>;
+}
+
+export interface CaSnapshot {
+  companyName?: string;
+  companyCin?: string;
+  financialYear?: string;
+  datasetHash?: string | null;
+  actorEmail?: string;
+  approvedAt?: string;
+  notes?: string;
+  fields?: Array<{
+    id: number;
+    section: string;
+    label: string;
+    status: string;
+    selectedValue: string | null;
+    warnings: string[];
+    candidates: Array<{
+      sourceLocation: string;
+      value: string | null;
+      method: string;
+      sourceDocumentId?: string | null;
+      sourcePage?: number | null;
+    }>;
+  }>;
+  corrections?: Array<{ fieldKey: string; verifiedValue: string | null }>;
+  validationSummary?: Record<string, number>;
+  validationIssues?: ReviewIssue[];
+}
+
+export interface CaApprovalRecord { id: string; revision: number; createdAt: string; snapshot?: CaSnapshot }
+
+export interface CaReviewDetail {
+  filingId: string;
+  status: string;
+  latestRevision: number;
+  employeeApproval: { id: string; revision: number; snapshot: CaSnapshot } | null;
+  caApproval: CaApprovalRecord | null;
+  latestReturn: { snapshot: { remarks?: string } } | null;
+  history?: Array<{ id: string; revision: number; trigger: string; createdAt: string }>;
+  blockers?: string[];
+  approvals?: CaApprovalRecord[];
+}
+
+type CaTarget = Pick<CaQueueItem, "companyId" | "financialYear">;
+
+async function caRequest<T>(token: string, path: string, failure: string, body?: object): Promise<T> {
+  const res = await request(API_BASE + path, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? `${failure} (${res.status})`);
+  return data as T;
+}
+
+export const fetchCaQueue = async (token: string) =>
+  (await caRequest<{ queue: CaQueueItem[] }>(token, "/ca-review/queue", "Could not load submitted filings")).queue;
+
+export const fetchCaReview = (token: string, { companyId, financialYear }: CaTarget) =>
+  caRequest<CaReviewDetail>(token, `/companies/${companyId}/ca-review?${new URLSearchParams({ financialYear })}`, "Could not load this filing");
+
+export const approveCaFiling = (token: string, { companyId, financialYear }: CaTarget, expectedRevision: number) =>
+  caRequest(token, `/companies/${companyId}/ca-final-approve-all`, "Could not approve this filing",
+    { financialYear, expectedRevision, datasetConfirmed: true });
+
+export const returnCaFiling = (token: string, { companyId, financialYear }: CaTarget, remarks: string) =>
+  caRequest(token, `/companies/${companyId}/ca-return-for-correction`, "Could not return this filing", { financialYear, remarks });

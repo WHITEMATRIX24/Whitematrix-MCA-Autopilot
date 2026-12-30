@@ -88,13 +88,15 @@ app.use("/api/v1/auth", (_req, res) => {
   res.sendStatus(404);
 });
 app.use(createApp());
-app.get("/", (_req, res, next) => {
+// Page addresses such as /ca/approvals are handled by the React app, so they all get its index page.
+app.get(/^\/(?:(?:employee|ca)(?:\/.*)?)?$/, (req, res, next) => {
   if (!ready) {
     res.status(503).send("The local pilot is starting. Refresh in a moment.");
     return;
   }
   res.setHeader("Cache-Control", "no-store");
   res.cookie(sessionCookie, secret, { httpOnly: true, sameSite: "strict", path: "/api/v1" });
+  req.url = "/";
   next();
 });
 app.use(express.static(join(root, "ui")));

@@ -51,8 +51,6 @@ export const dir12ZodSchema = z.object({
     .email("Director email must be a valid email address"),
 });
 
-export type Dir12Payload = z.infer<typeof dir12ZodSchema>;
-
 export const dir12JsonSchema: Record<string, unknown> = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   title: "MCA Form DIR-12 (v2026.1)",

@@ -1,4 +1,4 @@
-import type { MappingCandidateInput } from "./aocMappingEngine.js";
+import { applyReviewedValues, type MappingCandidateInput } from "./aocMappingEngine.js";
 import {
   runCrossDocumentIntelligence,
   type CrossDocIssue,
@@ -193,7 +193,9 @@ export function runValidationEngine(params: {
   const fyEnd = `${fyEndYear}-03-31`;
 
   // Filter strictly to non-rejected current-year candidates for value checks
-  const currentCandidates = params.candidates.filter(
+  const currentCandidates = applyReviewedValues(
+    params.candidates, params.values ?? {}, params.financialYear,
+  ).filter(
     (c) =>
       c.reviewStatus !== "rejected" &&
       c.value !== null &&
@@ -222,22 +224,6 @@ export function runValidationEngine(params: {
     const unique = [...new Set(matches.map((m) => m.value!.trim()))];
     if (unique.length === 1) {
       return { value: unique[0], refs: matches.map(toEvidenceRef) };
-    }
-    if (unique.length === 0) {
-      for (const k of keys) {
-        if (params.values?.[k]) {
-          return {
-            value: params.values[k],
-            refs: [
-              {
-                location: "verified_values",
-                value: params.values[k],
-                method: "input",
-              },
-            ] satisfies ValidationEvidenceRef[],
-          };
-        }
-      }
     }
     return null;
   };
@@ -303,6 +289,7 @@ export function runValidationEngine(params: {
     companyCin: expectedCin,
     financialYear: params.financialYear,
     candidates: params.candidates,
+    values: params.values,
   });
   for (const ci of xdoc.issues) {
     issues.push(

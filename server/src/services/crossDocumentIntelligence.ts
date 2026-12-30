@@ -1,4 +1,4 @@
-import type { MappingCandidateInput } from "./aocMappingEngine.js";
+import { applyReviewedValues, type MappingCandidateInput } from "./aocMappingEngine.js";
 
 /**
  * Cross-Document Intelligence Engine.
@@ -100,12 +100,15 @@ export function runCrossDocumentIntelligence(params: {
   companyCin: string;
   financialYear: string;
   candidates: MappingCandidateInput[];
+  values?: Record<string, string>;
 }): CrossDocReport {
   const issues: CrossDocIssue[] = [];
   const expectedCin = params.companyCin.trim().toUpperCase();
 
-  // 1. CIN mismatches across any uploaded document
-  for (const c of params.candidates) {
+  const effective = applyReviewedValues(params.candidates, params.values ?? {}, params.financialYear);
+
+  // 1. CIN mismatches across any uploaded document. A reviewed CIN is checked too, but never hides one.
+  for (const c of new Set([...params.candidates, ...effective])) {
     if (c.fieldKey === "cin" && c.value && c.value.trim().toUpperCase() !== expectedCin) {
       issues.push({
         type: "cin_mismatch",
@@ -145,7 +148,7 @@ export function runCrossDocumentIntelligence(params: {
   }
 
   // Group current-year candidates by canonical key (inventoryId if known, else fieldKey)
-  const current = params.candidates.filter(
+  const current = effective.filter(
     (c) =>
       c.reviewStatus !== "rejected" &&
       c.value !== null &&

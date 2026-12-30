@@ -55,10 +55,10 @@ export function ImportAoc({
     }
   }
   return (
-    <section className="ledger import-aoc p-5 mb-4">
+    <section className="ledger p-6 mb-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="font-semibold text-lg">Start from an AOC-4</h2>
+          <h2>Start from an AOC-4</h2>
           <p className="muted">
             Check the company and year before saving the PDF.
           </p>
@@ -80,18 +80,18 @@ export function ImportAoc({
         </label>
       </div>
       {busy && (
-        <p role="status" className="mt-3">
+        <p role="status" className="note mt-4">
           {busy}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3">
+        <p role="alert" className="note mt-4" data-tone="bad">
           {error}
         </p>
       )}
       {draft && file && (
         <form
-          className="master mt-4"
+          className="mt-5 border-t border-(--edge) pt-5"
           onSubmit={async (e) => {
             e.preventDefault();
             fail("");
@@ -120,11 +120,11 @@ export function ImportAoc({
           }}
         >
           <p>
-            {file.name} · {match ? "Save under " + match.name : "New company"}
+            {file.name}: {match ? "save under " + match.name : "new company"}
           </p>
           <fieldset
             disabled={!!busy}
-            className="grid sm:grid-cols-2 gap-2 my-3"
+            className="grid gap-4 my-4 sm:grid-cols-2"
           >
             {(
               [
@@ -136,10 +136,9 @@ export function ImportAoc({
               ] as const
             ).map(([key, label]) =>
               match && !["cin", "year"].includes(key) ? null : (
-                <label key={key}>
+                <label key={key} className="field">
                   {label}
                   <input
-                    className="block w-full"
                     value={draft[key]}
                     required={key !== "registeredAddress"}
                     onChange={(e) =>
@@ -156,10 +155,11 @@ export function ImportAoc({
               ),
             )}
           </fieldset>
-          <button disabled={!!busy} type="submit">
+          <button className="action mr-2" disabled={!!busy} type="submit">
             {match ? "Save and review" : "Add company and review PDF"}
           </button>
           <button
+            className="quiet"
             disabled={!!busy}
             type="button"
             onClick={() => set(undefined)}

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import { CaReviewPage } from "../src/pages/CaReviewPage.js";
+import { CaWorkspace } from "../src/pages/CaWorkspace.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -16,20 +16,9 @@ async function flush() {
   });
 }
 
-describe("Phase 8 — CaReviewPage", () => {
-  it("blocks non-CA employee roles from accessing the CA approval workspace", async () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    await act(async () => {
-      root.render(<CaReviewPage token="tok" userRole="ca_associate" />);
-    });
-    expect(container.textContent).toContain("Restricted access");
-    act(() => root.unmount());
-  });
-
-  it("renders CA review queue, immutable dataset hash, Final Approve All, and Return for Correction controls", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+describe("CA workspace with a server session", () => {
+  it("shows a submitted filing from the server and sends the approval for its exact revision", async () => {
+    const request = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/ca-review/queue")) {
         return new Response(
@@ -54,6 +43,7 @@ describe("Phase 8 — CaReviewPage", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
+      if (url.includes("/documents")) return Response.json({ documents: [] });
       return new Response(
         JSON.stringify({
           filingId: "f-1",
@@ -94,7 +84,8 @@ describe("Phase 8 — CaReviewPage", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(<CaReviewPage token="tok" userRole="ca_partner" />);
+      root.render(<CaWorkspace session={{ workspace: "ca", name: "partner", accessToken: "tok" }} path="/ca/approvals/f-1"
+        go={vi.fn()} light toggleLight={vi.fn()} onSignOut={vi.fn()} />);
     });
     await flush();
     await flush();
@@ -102,8 +93,13 @@ describe("Phase 8 — CaReviewPage", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("Synthetic Co Pvt Ltd");
     expect(text).toContain("abcdef1234567890");
-    expect(text).toContain("Final Approve All");
-    expect(text).toContain("Return for Correction");
+    expect(text).toContain("12500000");
+    expect(text).toContain("Return for correction");
+    await act(async () => container.querySelector<HTMLInputElement>('input[name="confirm"]')!.click());
+    await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Approve filing")!.click());
+    const sent = request.mock.calls.find(([url]) => String(url).includes("/companies/c-1/ca-final-approve-all"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({ financialYear: "2025-26", expectedRevision: 2, datasetConfirmed: true });
+    await flush();
     act(() => root.unmount());
   });
 });

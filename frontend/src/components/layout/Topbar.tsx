@@ -1,8 +1,20 @@
-import { Sun, Moon, Bell, Building2, ChevronDown, Search, Check, UserRound } from "lucide-react";
-import type { CompanyRecord, DataMode } from "../../types/workspace.js";
+import { Sun, Moon, Bell, Building2, ChevronDown, Search, Check, LogOut, UserRound } from "lucide-react";
+import type { CompanyRecord } from "../../types/workspace.js";
 
 import {useEffect,useRef,useState} from "react";
 import {listFormProfiles} from "@mca-autopilot/schemas";
+
+export function ThemeSwitch({ light, toggle }: { light: boolean; toggle: () => void }) {
+  return <button className="theme-switch" role="switch" aria-checked={light} aria-label="Light mode"
+    title={light?"Turn light mode off":"Turn light mode on"} onClick={toggle}><Sun size={15}/><Moon size={15}/></button>;
+}
+
+export function Account({ name, onSignOut }: { name: string; onSignOut: () => void }) {
+  return <>
+    <span className="signed-in" title={"Signed in as "+name}><UserRound size={16}/><span className="truncate">{name}</span></span>
+    <button className="alerts" aria-label="Sign out" title="Sign out" onClick={onSignOut}><LogOut size={17}/></button>
+  </>;
+}
 
 interface TopbarProps {
   light:boolean;
@@ -15,21 +27,19 @@ interface TopbarProps {
   companies: CompanyRecord[];
   selectedCompanyId: string;
   onSelectCompany: (companyId: string) => void;
-  dataMode: DataMode;
-  onToggleDataMode: (mode: DataMode) => void;
+  sample: boolean;
   liveApiConnected: boolean;
-  officeRole?: string;
-  onSignOut?: () => void;
+  name: string;
+  onSignOut: () => void;
 }
 
 export function Topbar({
   light, toggleLight, pending, conflicts, openReview, filing,changeFiling,companies,
   selectedCompanyId,
   onSelectCompany,
-  dataMode,
-  onToggleDataMode,
+  sample,
   liveApiConnected,
-  officeRole,
+  name,
   onSignOut,
 }: TopbarProps) {
   const selected = companies.find((c) => c.id === selectedCompanyId);
@@ -55,31 +65,23 @@ export function Topbar({
       </button>)}
       {!results.length && <p className="p-3">No companies found</p>}
     </div>}
-    {dataMode==="live" && <label className="filing"><span>Filing</span>
+    <label className="filing"><span>Filing</span>
       <select aria-label="Target filing" value={filing} onChange={e=>changeFiling(e.target.value)}>
-        {listFormProfiles().filter(p=>!officeRole || p.formType==="AOC-4").map(p=><option key={p.formType} value={p.formType}>{p.formType}{p.status==="placeholder"?" · Draft":""}</option>)}
-      </select></label>}
+        {listFormProfiles().filter(p=>p.formType==="AOC-4").map(p=><option key={p.formType} value={p.formType}>{p.formType}{p.status==="placeholder"?" · Draft":""}</option>)}
+      </select></label>
     <div className="ml-auto flex items-center gap-4">
-      {dataMode==="demo"?<span className="demo-tag">Demo<span className="hidden sm:inline"> Mode • Synthetic Data</span></span>:
+      {sample?<span className="demo-tag">Sample data</span>:
       <span className={liveApiConnected?"online":"offline"}>{liveApiConnected?"Live":"Offline"}</span>}
-      <button className="theme-switch" role="switch" aria-checked={light} aria-label="Light mode"
-        title={light?"Turn light mode off":"Turn light mode on"} onClick={()=>{setMenu("");toggleLight()}}>
-        <Sun size={15}/><Moon size={15}/>
-      </button>
+      <ThemeSwitch light={light} toggle={()=>{setMenu("");toggleLight()}}/>
       <button className="alerts" aria-label="Review notifications" aria-expanded={menu==="alerts"}
         onClick={()=>setMenu(menu==="alerts"?"":"alerts")}>
         <Bell size={18}/>{(pending>0 || conflicts>0) && <i/>}
       </button>
-      {import.meta.env.VITE_PILOT!=="true"&&<button className="account" aria-label="Workspace settings" aria-expanded={menu==="account"} onClick={()=>setMenu(menu==="account"?"":"account")}><UserRound size={16}/></button>}
+      <Account name={name} onSignOut={onSignOut}/>
     </div>
     {menu==="alerts" && <div className="fly alerts-panel">
       <p className="p-3">{pending} pending fields · {conflicts} conflicts</p>
       <button onClick={()=>{setMenu("");openReview()}}>Open review</button>
     </div>}
-    <div className="fly settings" hidden={menu!=="account"}>
-      <p className="p-3 capitalize">{officeRole?.replaceAll("_"," ") || "CA Partner"}</p>
-      {onSignOut?<button onClick={onSignOut}>Sign out</button>:(["live","demo"] as const).map(mode=>
-        <button key={mode} onClick={()=>{onToggleDataMode(mode);setMenu("")}}>{mode==="live"?"Live API":"Demo"}{mode===dataMode&&<Check size={14}/>}</button>)}
-    </div>
   </header>;
 }

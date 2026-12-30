@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { API_BASE } from "../api/client.js";
+import { API_BASE, request } from "../api/client.js";
+import { StatusBadge } from "../components/ui/StatusBadge.js";
 const fields = {
   company: [
     "companyName",
@@ -45,7 +46,13 @@ type Profile = {
   years: { label: string }[];
   access?: { user: { email: string } }[];
 };
-const label = (key: string) => key.replace(/([A-Z])/g, " $1").toLowerCase();
+const NAMES: Record<string, string> = {
+  pan: "PAN", din: "DIN", auditorFrn: "Auditor FRN", adt1Srn: "ADT-1 SRN", location: "Source reference",
+};
+const label = (key: string) => {
+  const words = key.replace(/([A-Z])/g, " $1").toLowerCase();
+  return NAMES[key] ?? words[0].toUpperCase() + words.slice(1);
+};
 export function Master({
   company,
   token,
@@ -68,7 +75,7 @@ export function Master({
     notify("");
     try {
       const call = async (data?: object) => {
-        const response = await fetch(
+        const response = await request(
           API_BASE + "/companies/" + company + "/master",
           {
             method: data ? "POST" : "GET",
@@ -89,7 +96,7 @@ export function Master({
       revise(undefined);
       if (body) notify("Saved. Review the updated history below.");
     } catch (e) {
-      notify(String(e));
+      notify(e instanceof Error ? e.message : String(e));
     } finally {
       lock(false);
     }
@@ -97,7 +104,7 @@ export function Master({
   useEffect(() => {
     void refresh();
   }, [company, token]);
-  if (!profile) return <p>{message || "Loading company…"}</p>;
+  if (!profile) return <p role="status" className="ledger muted p-8 text-center">{message || "Loading company…"}</p>;
   const defaults: Record<string, string> = {
     companyName: profile.name,
     registeredOffice: profile.registeredAddress,
@@ -106,20 +113,23 @@ export function Master({
     incorporationDate: profile.incorporationDate?.slice(0, 10),
   };
   return (
-    <div className="master space-y-4">
-      <section className="ledger p-5">
-        <h1 className="text-xl font-semibold">{profile.name}</h1>
-        <p className="muted">{profile.cin} · Company profile</p>
-        <p className="muted mt-2">Save company, director and auditor details here once. Verified details can be reused in future years. Upload documents first and complete this profile when needed.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+    <div className="desk space-y-4">
+      <div className="heading"><div>
+        <h1>{profile.name}</h1>
+        <p className="muted">CIN {profile.cin}. Save company, director and auditor details once and reuse them in later years.</p>
+      </div></div>
+      <section className="ledger space-y-4 p-6">
+        <h2>Financial years</h2>
+        <div className="flex flex-wrap items-center gap-2">
           {profile.years.map((y) => (
-            <button key={y.label} onClick={() => select(y.label)}>
+            <button key={y.label} className="quiet small" onClick={() => select(y.label)}>
               Open FY {y.label}
             </button>
           ))}
         </div>
         {role !== "reviewer" && (
           <form
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void refresh({
@@ -129,21 +139,23 @@ export function Master({
             }}
           >
             <input
+              className="w-32"
               name="year"
               aria-label="Financial year"
               required
               placeholder="2025-26"
             />
-            <button disabled={busy}>Add financial year</button>
+            <button className="quiet" disabled={busy}>Add financial year</button>
           </form>
         )}
         {manager && (
           <details>
             <summary>Company access</summary>
             {profile.access?.map((a) => (
-              <p key={a.user.email}>
-                {a.user.email}{" "}
+              <p key={a.user.email} className="flex flex-wrap items-center gap-3 py-2">
+                {a.user.email}
                 <button
+                  className="quiet small"
                   disabled={busy}
                   onClick={() =>
                     refresh({ action: "revoke", email: a.user.email })
@@ -154,6 +166,7 @@ export function Master({
               </p>
             ))}
             <form
+              className="flex flex-wrap items-center gap-2 pt-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 void refresh({
@@ -166,17 +179,18 @@ export function Master({
                 required
                 name="email"
                 type="email"
-                placeholder="Active staff email"
+                aria-label="Staff email"
+                placeholder="Staff email"
               />
-              <button disabled={busy}>Grant access</button>
+              <button className="quiet" disabled={busy}>Grant access</button>
             </form>
           </details>
         )}
       </section>
-      <p role="status">{message}</p>
+      {message && <p role="status" className="note">{message}</p>}
       {["ca_partner", "ca_associate"].includes(role) && (
-        <section className="ledger p-5">
-          {(Object.keys(fields) as Kind[]).map((k) => (
+        <section className="ledger p-6">
+          <div className="segmented" role="group" aria-label="Profile section">{(Object.keys(fields) as Kind[]).map((k) => (
             <button
               key={k}
               aria-pressed={k === kind}
@@ -185,9 +199,9 @@ export function Master({
                 revise(undefined);
               }}
             >
-              {k}
+              {label(k)}
             </button>
-          ))}
+          ))}</div>
           <form
             key={kind + (edit?.id ?? "") + profile.master.length}
             onSubmit={(e) => {
@@ -218,7 +232,7 @@ export function Master({
               });
             }}
           >
-            <div className="grid gap-3 sm:grid-cols-2 my-4">
+            <div className="grid gap-4 sm:grid-cols-2 my-5">
               {[
                 ...fields[kind],
                 "effectiveFrom",
@@ -233,11 +247,9 @@ export function Master({
                   "effectiveTo",
                 ].includes(k);
                 return (
-                  <label key={k}>
-                    {k === "location" ? "Source reference" : label(k)}
-                    {optional ? " (optional)" : ""}
+                  <label key={k} className="field">
+                    <span>{label(k)}{optional ? " (optional)" : ""}</span>
                     <input
-                      className="block w-full"
                       name={k}
                       required={!optional}
                       type={
@@ -259,49 +271,50 @@ export function Master({
                 );
               })}
             </div>
-            <button disabled={busy}>Submit for CA verification</button>
+            <button className="action" disabled={busy}>Submit for CA verification</button>
           </form>
         </section>
       )}
-      <h2 className="font-semibold">Verification history</h2>
+      <h2 className="list-title">Verification history <span>{profile.master.length}</span></h2>
+      {!profile.master.length && <p className="ledger muted p-8 text-center">Details you submit for verification will appear here.</p>}
       {profile.master.map((v) => (
-        <section className="ledger p-5" key={v.id}>
-          <strong>
-            {v.kind} · v{v.version} · {v.status}
-          </strong>{" "}
-          · {v.effectiveFrom.slice(0, 10)} —{" "}
-          {v.effectiveTo?.slice(0, 10) ?? "ongoing"}
-          <div className="grid sm:grid-cols-2 my-3">
+        <section className="ledger p-6" key={v.id}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-semibold">{label(v.kind)}, version {v.version}</h3>
+            <StatusBadge status={v.status} />
+            <span className="muted ml-auto">{v.effectiveFrom.slice(0, 10)} to {v.effectiveTo?.slice(0, 10) ?? "now"}</span>
+          </div>
+          <dl className="snapshot mb-3">
             {Object.entries(v.data)
               .filter(([k]) => k !== "kind")
               .map(([k, x]) => (
-                <p key={k}>
-                  {label(k)} · {x}
-                </p>
+                <div key={k}><dt>{label(k)}</dt><dd>{x}</dd></div>
               ))}
-          </div>
-          <p>
-            {v.reason} · {v.location || "Manual entry"} · {v.proposer.fullName}
+          </dl>
+          <p className="muted">
+            {v.reason}. {v.location || "Entered by hand"}, submitted by {v.proposer.fullName}
           </p>
           {v.verifier && (
-            <p>
-              Reviewed by {v.verifier.fullName} · {v.verifiedAt?.slice(0, 10)}
+            <p className="muted">
+              Reviewed by {v.verifier.fullName} on {v.verifiedAt?.slice(0, 10)}
             </p>
           )}
           {role === "ca_partner" &&
             v.status === "pending" &&
             ["verify", "reject"].map((action) => (
               <button
+                className="quiet small mt-3 mr-2"
                 disabled={busy}
                 key={action}
                 onClick={() => refresh({ action, id: v.id })}
               >
-                {action}
+                {label(action)}
               </button>
             ))}
           {v.status === "verified" &&
             ["ca_partner", "ca_associate"].includes(role) && (
               <button
+                className="quiet small mt-3"
                 onClick={() => {
                   choose(v.kind);
                   revise(v);

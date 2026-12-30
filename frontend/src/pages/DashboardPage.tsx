@@ -1,17 +1,18 @@
 import { ArrowRight, ArrowUpRight, BadgeCheck, CircleAlert, Clock3, FileText, Files, Upload } from "lucide-react";
-import type { ActivityLogEntry, AppScreen, ReviewFilter, DocumentRecord, ExtractionFieldItem } from "../types/workspace.js";
+import type { ReactNode } from "react";
+import type { AppScreen, ReviewFilter, DocumentRecord, ExtractionFieldItem } from "../types/workspace.js";
 import { StatusBadge } from "../components/ui/StatusBadge.js";
 
 interface DashboardPageProps {
   documents: DocumentRecord[];
   fields: ExtractionFieldItem[];
-  activity: ActivityLogEntry[];
   filing: string;
   onNavigate: (screen: AppScreen, filter?:ReviewFilter) => void;
   onReview: (documentId:string) => void;
+  children?: ReactNode;
 }
 
-export function DashboardPage({ documents, fields, activity, filing, onNavigate, onReview }: DashboardPageProps) {
+export function DashboardPage({ documents, fields, filing, onNavigate, onReview, children }: DashboardPageProps) {
   const now = new Date();
   const period = now.getHours()<12 ? "morning" : now.getHours()<17 ? "afternoon" : "evening";
   const approved = fields.filter(field=>["approved","edited"].includes(field.reviewStatus)).length;
@@ -34,11 +35,12 @@ export function DashboardPage({ documents, fields, activity, filing, onNavigate,
       </div>
       <button className="action" onClick={()=>onNavigate("documents")}><Upload size={17}/> Upload files</button>
     </div>
+    {children}
     <section className="filing-progress">
       <div className="ribbons" aria-hidden="true">{Array.from({length:24},(_,i)=>
         <i key={i} style={{transform:"rotate("+(-19+i*1.55)+"deg) translateY("+i*3+"px)"}}/>)}</div>
       <div className="progress-copy">
-        <h2>{filing} · Verification progress</h2>
+        <h2>{filing} verification progress</h2>
         <div className="fraction"><strong>{approved}</strong> / {fields.length} <span>fields verified</span></div>
         <div className="track" role="progressbar" aria-label="Verification" aria-valuenow={progress}>
           <div style={{width:progress+"%"}}/>
@@ -58,12 +60,12 @@ export function DashboardPage({ documents, fields, activity, filing, onNavigate,
           <strong key={count}>{count}</strong>{label}
         </button>)}
     </div>
-    {failed>0 && <button className="mt-4 text-rose-200" onClick={()=>onNavigate("documents")}>{failed} failed uploads · View files</button>}
+    {failed>0 && <button className="note mb-6 w-full text-left" data-tone="bad" onClick={()=>onNavigate("documents")}><CircleAlert size={18}/>{failed} failed {failed===1?"upload":"uploads"}. View files</button>}
     <section className="ledger recents">
       <div className="heading"><h2>Recent documents</h2>
         <button className="review-link" onClick={()=>onNavigate("documents")}>View all <ArrowRight size={15}/></button>
       </div>
-      {!recent.length && <p className="muted px-6 pb-6">Uploaded files will appear here.</p>}
+      {!recent.length && <p className="muted p-6">Uploaded files will appear here.</p>}
       {recent.map(doc=><button key={doc.id} className="file-row w-full text-left" onClick={()=>onReview(doc.id)}>
         <div className={"file-icon "+doc.fileType}><FileText size={19}/></div>
         <div className="min-w-0 flex-1"><div className="truncate">{doc.filename}</div>
@@ -72,7 +74,5 @@ export function DashboardPage({ documents, fields, activity, filing, onNavigate,
         <div className="file-state"><StatusBadge status={doc.processingStatus}/></div><ArrowUpRight size={16}/>
       </button>)}
     </section>
-    {!!activity.length && <details className="ledger p-5 mt-5"><summary>Recent activity</summary>
-      {activity.map(item=><p className="muted" key={item.id}>{item.actor} · {item.action} · {item.target}</p>)}</details>}
   </div>;
 }

@@ -20,7 +20,7 @@ export const EMPLOYEE_SCREENS: ReadonlyArray<readonly [slug: string, screen: App
   ["company-facts", "facts", "Saved company details"],
   ["documents", "documents", "Upload documents"],
   ["extraction", "extraction", "Check details"],
-  ["validation", "employee_review", "Mapping and validation"],
+  ["review", "employee_review", "Review filing"],
   ["coverage", "coverage", "564-field coverage"],
   ["submit", "submit", "Submit for CA approval"],
 ];
@@ -33,6 +33,7 @@ export function resolveRoute(requested: string, session: Session | null): string
   const path = requested.replace(/\/+$/, "");
   const [, area, page, id, extra] = path.split("/");
   if (!session) return area === "ca" ? "/ca/login" : "/employee/login";
+  if (session.workspace === "employee" && ["/employee/validation", "/employee/submit"].includes(path)) return "/employee/review";
   const known =
     area === session.workspace &&
     extra === undefined &&

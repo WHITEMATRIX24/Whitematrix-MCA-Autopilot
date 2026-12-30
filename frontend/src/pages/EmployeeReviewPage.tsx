@@ -16,16 +16,16 @@ import {
   type AocMappingField,
   type AocMappingSnapshot,
   type AocValidationReport,
+  type AocValidationIssue,
   type EmployeeApprovalStatus,
 } from "../api/client.js";
 import { FilingFlow } from "../components/ui/FilingFlow.js";
-import { StatusBadge } from "../components/ui/StatusBadge.js";
+import { ApprovedFilingPanel } from "./ApprovedFilingPanel.js";
+import { OriginalPdf } from "./OriginalPdf.js";
 import type { CompanyRecord, DocumentRecord } from "../types/workspace.js";
 
 interface EmployeeReviewPageProps {
-  /** One half of the page. Leave out to show both. */
-  view?: "validation" | "submit";
-  onChangeView?: (view: "validation" | "submit") => void;
+  onOpenDocuments?: () => void;
   token: string | null;
   company: CompanyRecord | null;
   financialYear: string;
@@ -33,31 +33,32 @@ interface EmployeeReviewPageProps {
   onRefresh?: () => void;
 }
 
-type FilterKey =
-  | "all"
-  | "extracted"
-  | "conflicts"
-  | "missing"
-  | "ai"
-  | "calculated"
-  | "master"
-  | "issues";
+const BLOCKING = new Set(["blocking_error", "missing_mandatory", "conflict", "conditional_required"]);
 
-type Tone = "ok" | "warn" | "info";
+const YES_NO = new Set([11, 12, 31, 34, 38, 42, 60, 61, 62, 75, 189, 317, 397, 398, 399, 401, 426, 474, 514, 515]);
+const CHOICES: Record<number, string[]> = {
+  10: ["Adopted", "Provisional unadopted", "Revised"],
+  46: ["Individual", "Auditor's firm"],
+  59: ["Commercial & Industrial", "Banking Company", "Insurance Company", "Power Company", "Non-banking Financial Company"],
+  400: ["Section 135", "Unspent CSR amount", "None"],
+};
 
-function originBadge(field: AocMappingField): { label: string; tone?: Tone } {
-  if (field.hasConflict) return { label: "Conflict", tone: "warn" };
-  if (field.candidates.some((c) => c.origin === "ai_suggestion")) return { label: "AI suggested", tone: "warn" };
-  if (field.status === "company_master" || field.candidates.some((c) => c.origin === "master")) return { label: "Company profile", tone: "info" };
-  if (field.status === "calculated") return { label: "Calculated", tone: "info" };
-  if (field.status === "approved" || field.candidates.some((c) => c.origin === "manual")) return { label: "Entered by hand", tone: "ok" };
-  if (field.selectedValue !== null) return { label: "Extracted", tone: "ok" };
-  return { label: "Not found" };
+const FIELD_LABELS: Record<number,string> = {
+  47: "Auditor membership or firm registration number",
+  61: "Consolidated financial statements required?",
+  92: "Net carrying value",
+  193: "Gross fixed-asset cost",
+  194: "Accumulated depreciation",
+  393: "Highest-turnover product or service code",
+  407: "Filing signatory DIN",
+};
+
+function sectionLabel(section: string) {
+  return section.replace(/^\d+\s*[·.-]\s*/, "");
 }
 
 export function EmployeeReviewPage({
-  view,
-  onChangeView,
+  onOpenDocuments,
   token,
   company,
   financialYear,
@@ -72,7 +73,9 @@ export function EmployeeReviewPage({
   const [notice, setNotice] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [fieldView, setFieldView] = useState<"prepared" | "all">("prepared");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [preview, setPreview] = useState<{ document: DocumentRecord; page: number } | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -105,35 +108,41 @@ export function EmployeeReviewPage({
     void loadAll();
   }, [loadAll]);
 
-  const issueFieldSet = useMemo(() => {
-    const s = new Set<number>();
-    for (const issue of validation?.issues ?? []) {
-      if (issue.inventoryId) s.add(issue.inventoryId);
-    }
-    return s;
-  }, [validation]);
+  useEffect(() => {
+    if (!token || !company || !financialYear) return;
+    if (approvalStatus?.status !== "awaiting_ca_approval" && approvalStatus?.status !== "ready_for_filing") return;
+    const { id } = company;
+    const { status, latestRevision } = approvalStatus;
+    let active = true;
+    const refreshStatus = async () => {
+      const current = await fetchEmployeeApprovalStatus(token, id, financialYear).catch(() => null);
+      if (active && current && (current.status !== status || current.latestRevision !== latestRevision)) {
+        void loadAll();
+      }
+    };
+    const timer = window.setInterval(() => void refreshStatus(), 10_000);
+    window.addEventListener("focus", refreshStatus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshStatus);
+    };
+  }, [token, company, financialYear, approvalStatus, loadAll]);
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
     const map = new Map<string, AocMappingField[]>();
     for (const f of mapping?.fields ?? []) {
-      if (q && !f.definition.label.toLowerCase().includes(q) && !String(f.definition.id).includes(q) && !f.definition.section.toLowerCase().includes(q)) {
-        continue;
-      }
-      if (filter === "extracted" && f.selectedValue === null) continue;
-      if (filter === "conflicts" && !f.hasConflict) continue;
-      if (filter === "missing" && f.status !== "missing_information") continue;
-      if (filter === "ai" && !f.candidates.some((c) => c.origin === "ai_suggestion")) continue;
-      if (filter === "calculated" && f.status !== "calculated") continue;
-      if (filter === "master" && f.status !== "company_master") continue;
-      if (filter === "issues" && !issueFieldSet.has(f.definition.id)) continue;
-
+      if (fieldView === "prepared" && !f.selectedValue?.trim() && !f.hasConflict) continue;
+      const label = FIELD_LABELS[f.definition.id] ?? f.definition.label;
+      if (q && ![label, f.definition.label, f.definition.section, String(f.definition.id)]
+        .some((value) => value.toLowerCase().includes(q))) continue;
       const list = map.get(f.definition.section) ?? [];
       list.push(f);
       map.set(f.definition.section, list);
     }
     return [...map.entries()];
-  }, [mapping, query, filter, issueFieldSet]);
+  }, [mapping, query, fieldView]);
 
   async function handleSaveCorrection(field: AocMappingField) {
     if (!token || !company) return;
@@ -154,7 +163,14 @@ export function EmployeeReviewPage({
         fieldLabel: field.definition.label,
         section: field.definition.section,
       });
-      setNotice(`Saved correction for #${field.definition.id} (${field.definition.label}). Original evidence preserved.`);
+      setNotice(`Saved ${FIELD_LABELS[field.definition.id] ?? field.definition.label}.`);
+      setConfirmed(false);
+      setWarningsAck(false);
+      setDrafts((old) => {
+        const next = {...old};
+        delete next[String(field.definition.id)];
+        return next;
+      });
       await loadAll();
       onRefresh?.();
     } catch (err) {
@@ -188,262 +204,293 @@ export function EmployeeReviewPage({
     }
   }
 
-  const title = view === "submit" ? "Submit for CA approval" : "Mapping and validation";
-  if (!company || !financialYear) {
-    return <div className="desk">
-      <div className="heading"><h1>{title}</h1></div>
-      <p className="ledger muted p-8 text-center">Select a company and financial year first to review all 564 AOC-4 fields.</p>
-    </div>;
-  }
+  if (!company || !financialYear) return <div className="desk">
+    <div className="heading"><h1>Review filing</h1></div>
+    <p className="ledger muted p-8">Select a company and financial year to review its filing.</p>
+  </div>;
 
+  const issues = validation?.issues ?? [];
+  const blocking = [...new Map(issues.filter((item) => BLOCKING.has(item.severity))
+    .map((item) => [JSON.stringify([item.ruleId, item.affectedFieldKey, item.reason]), item])).values()];
+  const warnings = issues.filter((item) => item.severity === "warning");
+  const conditionalQuestions = issues.filter((item) =>
+    item.severity === "info" && item.ruleId.startsWith("STAT-COND-") && item.inventoryId);
+  const information = issues.filter((item) => item.severity === "info" && !conditionalQuestions.includes(item));
   const forwarded = approvalStatus?.status === "awaiting_ca_approval";
   const approved = approvalStatus?.status === "ready_for_filing";
-  const warningCount = validation?.severityCounts.warning ?? 0;
-  const blocking = validation ? ([
-    [validation.severityCounts.blocking_error, "blocking error"],
-    [validation.severityCounts.missing_mandatory, "missing mandatory field"],
-    [validation.severityCounts.conflict, "conflict"],
-    [validation.severityCounts.conditional_required, "conditional requirement"],
-  ] as Array<[number | undefined, string]>).filter(([n]) => n).map(([n, what]) => `${n} ${what}${n === 1 ? "" : "s"}`) : [];
+  const draftsPending = (mapping?.fields ?? []).some((field) => {
+    const draft = drafts[String(field.definition.id)];
+    return draft !== undefined && draft !== (field.selectedValue ?? "");
+  });
+
+  function fieldsFor(issue: AocValidationIssue) {
+    if (issue.ruleId === "FIN-FA-001") return [193, 194, 92].flatMap((id) =>
+      (mapping?.fields ?? []).filter((f) => f.definition.id === id));
+    const exact = (mapping?.fields ?? []).find((f) => f.definition.id === issue.inventoryId);
+    if (exact) return [exact];
+    const matched = (mapping?.fields ?? []).filter((f) => f.candidates.some((c) => c.fieldKey === issue.affectedFieldKey));
+    return matched.length === 1 ? matched : [];
+  }
+
+  function editor(field: AocMappingField) {
+    const { id, dataType } = field.definition;
+    const key = String(id);
+    const label = FIELD_LABELS[id] ?? field.definition.label;
+    const value = drafts[key] ?? field.selectedValue ?? "";
+    const change = (next: string) => setDrafts((prev) => ({...prev, [key]: next}));
+    const knownOptions = CHOICES[id] ?? (YES_NO.has(id) || dataType === "boolean" ? ["Yes", "No"] : null);
+    const evidence = [...new Map(field.candidates
+      .filter((item) => item.value?.trim() && item.reviewStatus !== "rejected")
+      .map((item) => [JSON.stringify([item.sourceDocumentId, item.sourceLocation, item.value]), item])).values()];
+    const alternatives = [...new Set(evidence.map((item) => item.value!))];
+    const selectOptions = knownOptions ?? (field.hasConflict && alternatives.length > 1 ? alternatives : null);
+    const useText = !knownOptions && selectOptions && value !== "" && !selectOptions.includes(value);
+    const requiresFileOrSignature = /\b(?:attachment|digital signature|dsc)\b/i.test(field.definition.label);
+    const canEdit = !requiresFileOrSignature;
+    return (
+      <div key={id} className="rounded-xl border border-(--edge) p-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong className="text-sm">{label}</strong>
+          <span className="tag">{field.hasConflict ? "Review source values" : field.selectedValue !== null
+            ? field.status === "approved" ? "Saved" : "Prepared"
+            : field.status === "requires_portal_lookup" ? "Check in MCA" : "Blank"}</span>
+        </div>
+        {canEdit ? <div className="mt-2 flex flex-wrap items-center gap-2">
+          {selectOptions && !useText ? (
+            <select className="min-w-44 flex-1" aria-label={label} value={value}
+              onChange={(e) => change(e.target.value)}>
+              <option value="" disabled>Choose an answer</option>
+              {value && !selectOptions.includes(value) && <option value={value}>{value}</option>}
+              {selectOptions.map((option) => <option key={option}>{option}</option>)}
+              {!knownOptions && <option value=" ">Enter another value</option>}
+            </select>
+          ) : (
+            <input className="min-w-44 flex-1" aria-label={label} value={value}
+              inputMode={["currency","decimal","integer"].includes(dataType) ? "decimal" : undefined}
+              type={dataType === "date" && (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) ? "date" : "text"}
+              onChange={(e) => change(e.target.value)} placeholder="Enter a value" />
+          )}
+          <button type="button" className="quiet small" disabled={savingKey !== null || loading || !value.trim()}
+            onClick={() => void handleSaveCorrection(field)}>
+            {savingKey === key ? "Saving…" : "Save correction"}
+          </button>
+        </div> : <div className="mt-2">
+          {field.selectedValue && <p className="muted">{field.selectedValue}</p>}
+          {onOpenDocuments && <button className="quiet small" type="button" onClick={onOpenDocuments}>Open documents</button>}
+        </div>}
+        {evidence.length > 0 && <details className="mt-2 text-sm">
+          <summary className="cursor-pointer">Source evidence</summary>
+          <ul className="mt-2 space-y-1.5">
+            {evidence.slice(0,8).map((item, index) => {
+              const doc = documents.find((d) => d.id === item.sourceDocumentId);
+              return <li key={item.id ?? index} className="break-words">
+                <strong>{item.value}</strong>
+                <p className="muted">{doc ? `${doc.filename} · ` : ""}{item.sourceLocation}</p>
+                {doc?.fileType === "pdf" && doc.objectUrl && token &&
+                  <button className="quiet small" type="button"
+                    onClick={() => setPreview({document:doc,page:item.sourcePage ?? 1})}>Open source page</button>}
+              </li>;
+            })}
+          </ul>
+        </details>}
+      </div>
+    );
+  }
+
+  const preparedCount = (mapping?.fields ?? []).filter((field) => field.selectedValue?.trim()).length;
+  const documentCount = documents.filter((doc) => doc.processingStatus === "awaiting_review" || doc.processingStatus === "verified").length;
+
+  function displaySource(field: AocMappingField) {
+    const selected = field.candidates.find((candidate) =>
+      candidate.reviewStatus !== "rejected" && candidate.value === field.selectedValue);
+    if (!selected) return field.hasConflict ? "Several source values" : field.selectedValue ? "Saved filing value" : "";
+    const doc = documents.find((item) => item.id === selected.sourceDocumentId);
+    return [doc?.filename, selected.sourceLocation].filter(Boolean).join(" · ");
+  }
+
+  const assetEvidence = documents.flatMap((d) => (d.supportingEvidence ?? [])
+    .filter((r) => r.key === "assetHistoricalGrossReconstruction")
+    .map((r) => ({...r,filename:d.filename})));
 
   return (
     <div className="desk space-y-4">
       <div className="heading">
-        <div>
-          <h1>{title}</h1>
-          <p className="muted">
-            {company.name}, CIN {company.cin}, FY {financialYear}, {documents.length} document{documents.length === 1 ? "" : "s"}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {forwarded && <span className="tag" data-tone="ok"><CheckCircle2 size={14} /> With the CA (revision {approvalStatus?.latestEmployeeApproval?.revision})</span>}
+        <div><h1>Review filing</h1><p className="muted">{company.name} · FY {financialYear}</p></div>
+        <div className="flex flex-wrap gap-2">
+          {mapping && <a href="#extracted-details" className="quiet">View {preparedCount} prepared values</a>}
           <button type="button" className="quiet" onClick={() => void loadAll()} disabled={loading}>
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh checks
           </button>
-          {onChangeView && (
-            <button type="button" className={view === "submit" ? "quiet" : "action"} onClick={() => onChangeView(view === "submit" ? "validation" : "submit")}>
-              {view === "submit" ? "Edit fields" : "Continue to submit"}
-            </button>
-          )}
         </div>
       </div>
+      {approvalStatus && <section className="ledger p-5"><FilingFlow status={approvalStatus.status} /></section>}
+      {approved && token && approvalStatus && <ApprovedFilingPanel
+        key={`${approvalStatus.latestRevision}:${approvalStatus.filingId}`}
+        token={token} companyId={company.id} financialYear={financialYear}
+      />}
+      {approvalStatus?.status === "returned_for_correction" && <div role="alert" className="note" data-tone="warn">
+        <Undo2 size={18} /><p><strong>Returned by the CA.</strong> {approvalStatus.latestReturn?.snapshot?.remarks}</p>
+      </div>}
+      {error && <div role="alert" className="note" data-tone="bad"><AlertTriangle size={18}/><p>{error}</p></div>}
+      {notice && <div role="status" className="note" data-tone="ok"><CheckCircle2 size={18}/><p>{notice}</p></div>}
+      {loading && <p className="muted" role="status">Checking this filing…</p>}
 
-      {view === "submit" && approvalStatus && <section className="ledger p-5"><FilingFlow status={approvalStatus.status} /></section>}
-      {approvalStatus?.status === "returned_for_correction" && approvalStatus.latestReturn && (
-        <div role="alert" className="note" data-tone="warn">
-          <Undo2 size={18} />
-          <p><strong>Returned by the CA.</strong> {approvalStatus.latestReturn.snapshot?.remarks} Correct this, then submit the filing again.</p>
-        </div>
-      )}
-      {error && <div role="alert" className="note" data-tone="bad"><AlertTriangle size={18} /><p>{error}</p></div>}
-      {notice && <div role="status" className="note" data-tone="ok"><CheckCircle2 size={18} /><p>{notice}</p></div>}
-      {loading && !mapping && <p role="status" className="muted">Loading fields and checks…</p>}
-
-      {view !== "submit" && mapping && validation && (
-        <dl className="tiles">
-          {[
-            ["Total fields", mapping.totalFields],
-            ["Extracted", mapping.statusCounts.extracted ?? 0],
-            ["Conflicts", mapping.conflictCount],
-            ["Missing", mapping.statusCounts.missing_information ?? 0],
-            ["Blocking errors", validation.severityCounts.blocking_error ?? 0],
-            ["Checks passed", validation.checksSummary.passedRuleIds.length],
-            ["Checks not run", validation.checksSummary.notExecutedRules.length],
-          ].map(([label, val]) => <div key={label} className="tile"><dt>{label}</dt><dd><strong>{val}</strong></dd></div>)}
-        </dl>
-      )}
-
-      {view !== "submit" && documents.length > 0 && (
-        <details className="ledger">
-          <summary className="section-summary">Uploaded supporting documents <span>{documents.length}</span></summary>
-          <ul className="rows border-t border-(--edge)">
-            {documents.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-5.5 py-3">
-                <span className="break-all">{d.filename}</span>
-                <span className="flex items-center gap-3 text-(--soft)">
-                  {d.pageCount} {d.pageCount === 1 ? "page" : "pages"} <StatusBadge status={d.processingStatus} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {validation && (
-        <section className="ledger">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5.5 pt-5 pb-4">
-            <h2 className="flex items-center gap-2">
-              {validation.approvalBlocked
-                ? <ShieldAlert size={19} className="text-(--bad)" />
-                : <CheckCircle2 size={19} className="text-(--ok)" />}
-              Validation report ({validation.ruleVersion})
-            </h2>
-            <span className="muted">{validation.aiNotice}</span>
+      {validation && <>
+        <section className="ledger space-y-4 p-5" aria-labelledby="review-attention">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="review-attention">Needs attention</h2>
+            <span className="tag" data-tone={blocking.length ? "warn" : "ok"}>{blocking.length} blocking</span>
           </div>
-
-          <ul className="rows border-y border-(--edge)">
-            {!validation.issues.length && <li className="px-5.5 py-4">No validation issues found.</li>}
-            {validation.issues.map((issue, idx) => (
-              <li key={`${issue.ruleId}-${idx}`} className="space-y-1 px-5.5 py-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="mr-auto font-semibold">{issue.reason}</strong>
-                  {issue.ruleStatus === "pending_ca_confirmation" && <span className="tag">Pending CA confirmation</span>}
-                  <StatusBadge status={issue.severity} />
+          {blocking.length === 0 && <p className="muted">No issues are blocking submission.</p>}
+          {blocking.map((issue, index) => {
+            const fixedAssets = issue.ruleId === "FIN-FA-001";
+            const fields = fieldsFor(issue);
+            return <article key={`${issue.ruleId}-${index}`} className="rounded-xl border border-(--edge) p-4 space-y-3">
+              <div className="flex gap-2">
+                <ShieldAlert size={18} className="mt-0.5 shrink-0 text-(--bad)" />
+                <div>
+                  <h3 className="font-semibold">{fixedAssets ? "Fixed assets don’t balance" : issue.reason}</h3>
+                  <p className="muted">{fixedAssets
+                    ? "Check the CA-confirmed figures. Gross cost minus accumulated depreciation should equal net carrying value."
+                    : issue.correctiveAction}</p>
                 </div>
-                <p>{issue.correctiveAction}</p>
-                <p className="muted">
-                  {issue.affectedFieldKey}. Rule {issue.ruleId}: {issue.expectedRelationship}
-                  {issue.difference ? `. Difference: ${issue.difference}` : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          <div className="grid gap-5 px-5.5 py-5 sm:grid-cols-2">
-            <div>
-              <h3 className="font-semibold">Checks passed ({validation.checksSummary.passedRuleIds.length})</h3>
-              <p className="muted">{validation.checksSummary.passedRuleIds.join(", ") || "None yet."}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Not run, missing inputs ({validation.checksSummary.notExecutedRules.length})</h3>
-              {validation.checksSummary.notExecutedRules.length ? <ul className="muted list-disc space-y-1 pl-4">
-                {validation.checksSummary.notExecutedRules.slice(0, 6).map((r) => <li key={r.ruleId}>{r.ruleId}: {r.reason}</li>)}
-              </ul> : <p className="muted">Every check had what it needed.</p>}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {view !== "submit" && mapping && <>
-        <section className="ledger space-y-4 p-5" aria-label="Filters">
-          <div className="search">
-            <Search size={16} />
-            <input aria-label="Search 564 AOC-4 fields" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by label, number or section" />
-          </div>
-          <div className="chips" role="group" aria-label="Show">
-            {(
-              [
-                ["all", "All (564)"],
-                ["extracted", "Extracted"],
-                ["conflicts", "Conflicts"],
-                ["missing", "Missing"],
-                ["ai", "AI suggestions"],
-                ["calculated", "Calculated"],
-                ["master", "Company profile"],
-                ["issues", "Validation issues"],
-              ] as Array<[FilterKey, string]>
-            ).map(([k, label]) => (
-              <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
-            ))}
-          </div>
-        </section>
-
-        {!sections.length && <p className="ledger muted p-8 text-center">No field matches this search and filter.</p>}
-        <div className="ledger rows">
-          {sections.map(([sectionName, sectionFields]) => {
-            const isOpen = openSections[sectionName] ?? Boolean(query.trim() || filter !== "all");
-            return (
-              <div key={sectionName}>
-                <button type="button" className="section-toggle" aria-expanded={isOpen}
-                  onClick={() => setOpenSections((prev) => ({ ...prev, [sectionName]: !isOpen }))}>
-                  {sectionName} <span>{sectionFields.length} {sectionFields.length === 1 ? "field" : "fields"}</span>
-                </button>
-                {isOpen && (
-                  <div className="rows border-t border-(--edge)">
-                    {sectionFields.map((field) => {
-                      const badge = originBadge(field);
-                      const idStr = String(field.definition.id);
-                      const draft = drafts[idStr] ?? field.selectedValue ?? "";
-                      return (
-                        <div key={field.definition.id} className="grid items-start gap-x-6 gap-y-3 px-5.5 py-4 md:grid-cols-2">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium">{field.definition.label}</span>
-                              <span className="tag" data-tone={badge.tone}>{badge.label}</span>
-                            </div>
-                            <p className="muted">Field {field.definition.id}</p>
-                            {field.candidates.slice(0, 3).map((c, idx) => (
-                              <p key={c.id ?? idx} className="muted break-words">
-                                Original <strong className="text-(--ink)">{c.value ?? "blank"}</strong>, {c.sourceLocation} ({c.method}
-                                {c.confidence != null ? `, ${Math.round(c.confidence * 100)}% sure` : ""})
-                              </p>
-                            ))}
-                            {field.warnings.length > 0 && (
-                              <p className="flex items-start gap-1.5 text-(--warn)">
-                                <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {field.warnings.join(". ")}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <input
-                              className="flex-1"
-                              aria-label={`Correction for ${field.definition.label}`}
-                              value={draft}
-                              onChange={(e) => setDrafts((prev) => ({ ...prev, [idStr]: e.target.value }))}
-                              placeholder="Enter a value"
-                            />
-                            <button type="button" className="quiet small" disabled={savingKey === idStr} onClick={() => void handleSaveCorrection(field)}>
-                              {savingKey === idStr ? "Saving…" : "Save correction"}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            );
+              {fixedAssets && assetEvidence.map((e, n) => <details key={n} className="text-sm">
+                <summary>Possible gross cost from the workbook · {e.value}</summary>
+                <p className="muted">{e.filename} · {e.source}</p>
+              </details>)}
+              {fields.length > 0 && <div className={fixedAssets ? "grid gap-2 lg:grid-cols-3" : "space-y-2"}>
+                {fields.map(editor)}
+              </div>}
+              {fields.length === 0 && issue.category === "document" && onOpenDocuments &&
+                <button type="button" className="quiet" onClick={onOpenDocuments}>Open documents</button>}
+            </article>;
           })}
-        </div>
+        </section>
+        {warnings.length > 0 && <section className="ledger space-y-2 p-5">
+          <h2>Warnings to acknowledge</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{warnings.map((item,index) =>
+            <li key={`${item.ruleId}-${index}`}>{item.reason}</li>)}</ul>
+        </section>}
       </>}
 
-      {view !== "validation" && <section className="ledger space-y-4 p-6">
-        <div>
-          <h2>Send the complete filing</h2>
-          <p className="muted">
-            You don't need to approve fields one by one. Fix every blocking error, missing mandatory field and conflict,
-            and answer the conditional questions, before you submit.
-          </p>
+      {conditionalQuestions.length > 0 && <details className="ledger p-5">
+        <summary className="cursor-pointer font-semibold">Confirm applicability</summary>
+        <div className="mt-3 space-y-2">{conditionalQuestions.flatMap(fieldsFor).map(editor)}</div>
+      </details>}
+
+      {mapping && <section id="extracted-details" className="ledger space-y-4 p-5 scroll-mt-5" aria-labelledby="review-extracted">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="review-extracted">Extracted details</h2>
+            <p className="muted">See what’s filled, where it came from, and edit any value here.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="tag" data-tone="ok">{preparedCount} prepared {preparedCount === 1 ? "value" : "values"}</span>
+            <span className="tag">{documentCount} processed {documentCount === 1 ? "document" : "documents"}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="chips" role="group" aria-label="Fields to display">
+            <button type="button" className="chip" aria-pressed={fieldView === "prepared"} onClick={() => setFieldView("prepared")}>Prepared fields</button>
+            <button type="button" className="chip" aria-pressed={fieldView === "all"} onClick={() => setFieldView("all")}>All fields</button>
+          </div>
+          <div className="search grow">
+            <Search size={16} />
+            <input aria-label="Search filing fields" value={query} onChange={(e) => {setQuery(e.target.value);setFieldView("all");}}
+              placeholder="Find a field by name or section" />
+          </div>
+        </div>
+        <div className="rows">
+          {sections.map(([section, fields], sectionIndex) => {
+            const open = openSections[section] ?? (Boolean(query.trim()) || sectionIndex === 0);
+            const sectionPrepared = fields.filter((f) => f.selectedValue?.trim()).length;
+            return <div key={section}>
+              <button type="button" className="section-toggle" aria-expanded={open}
+                onClick={() => setOpenSections((old) => ({...old, [section]: !open}))}>
+                {sectionLabel(section)} <span>{sectionPrepared} filled</span>
+              </button>
+              {open && <div className="rows">
+                {fields.map((field) => {
+                  const {id, label} = field.definition;
+                  const source = displaySource(field);
+                  const fieldLabel = FIELD_LABELS[id] ?? label;
+                  return <div key={id} className="space-y-2 p-3">
+                    <div className="grid items-start gap-2 sm:grid-cols-[1fr_1.25fr_auto]">
+                      <span className="text-sm font-medium">{fieldLabel}</span>
+                      <div className="min-w-0 text-sm">
+                        <p className="break-words whitespace-pre-wrap line-clamp-3">
+                          {field.selectedValue ?? (field.hasConflict ? "Review source values" :
+                            field.status === "requires_portal_lookup" ? "Check in MCA" :
+                            field.status === "not_applicable_confirmed" ? "Not applicable" : "Blank")}
+                        </p>
+                        {source && <p className="muted text-xs break-words">{source}</p>}
+                      </div>
+                      <button type="button" className="quiet small justify-self-start" aria-label={`Review or edit ${fieldLabel}`}
+                        aria-expanded={editingId === id} onClick={() => setEditingId((old) => old === id ? null : id)}>
+                        {editingId === id ? "Close" : "Review / edit"}
+                      </button>
+                    </div>
+                    {editingId === id && editor(field)}
+                  </div>;
+                })}
+              </div>}
+            </div>;
+          })}
+          {!sections.length && <p className="muted py-4">{query.trim()
+            ? "No fields match your search."
+            : "No prepared values yet. Upload documents to start extraction."}</p>}
+        </div>
+      </section>}
+
+      {validation && <details className="ledger p-5 text-sm">
+        <summary className="cursor-pointer font-semibold">Validation details</summary>
+        <div className="my-3 space-y-2 muted">
+          <p>Checks passed ({validation.checksSummary.passedRuleIds.length})</p>
+          <p>Not run, missing inputs ({validation.checksSummary.notExecutedRules.length})</p>
+          {blocking.map((item,index) => <p key={index}>{item.ruleId} · {item.expectedRelationship}</p>)}
+          {information.map((item,index) => <p key={index}>{item.reason}</p>)}
+          {validation.checksSummary.notExecutedRules.map((item) => <p key={item.ruleId}>{item.reason}</p>)}
+        </div>
+      </details>}
+
+      {!approved && <section className="ledger space-y-4 p-5">
+        <div><h2>Submit to the CA</h2>
+          <p className="muted">{validation?.approvalBlocked
+            ? "Resolve the blocking issues above to submit."
+            : "Send the reviewed filing as one package."}</p>
         </div>
         <label className="field">Notes for the CA (optional)
-          <textarea value={approvalNotes} onChange={(e) => setApprovalNotes(e.target.value)} rows={3} />
+          <textarea value={approvalNotes} onChange={(e) => setApprovalNotes(e.target.value)} rows={2} />
         </label>
         <label className="check">
           <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-          I have reviewed the complete 564-field AOC-4, its source evidence and the validation report.
+          I’ve reviewed the applicable fields and their sources.
         </label>
-        {warningCount > 0 && (
-          <label className="check">
-            <input type="checkbox" checked={warningsAck} onChange={(e) => setWarningsAck(e.target.checked)} />
-            I have seen the {warningCount} validation warning{warningCount === 1 ? "" : "s"} or uncertain values.
-          </label>
-        )}
-        {validation?.approvalBlocked && (
-          <div className="note" data-tone="bad"><ShieldAlert size={18} /><p>Fix {blocking.join(", ") || "the reported issues"} before you submit.</p></div>
-        )}
-        <button
-          type="button"
-          className="action"
-          disabled={
-            !confirmed ||
-            (warningCount > 0 && !warningsAck) ||
-            approving ||
-            Boolean(validation?.approvalBlocked) ||
-            forwarded ||
-            approved
-          }
-          onClick={() => void handleApproveAll()}
-        >
-          {approving
-            ? "Submitting…"
-            : approved
-              ? "Approved by the CA"
-              : forwarded
-                ? "Submitted to the CA"
-                : "Submit for CA approval"}
+        {warnings.length > 0 && <label className="check">
+          <input type="checkbox" checked={warningsAck} onChange={(e) => setWarningsAck(e.target.checked)} />
+          I’ve reviewed the warnings above.
+        </label>}
+        {draftsPending && <p className="muted">Save your field changes before submitting.</p>}
+        <button type="button" className="action"
+          disabled={!validation || !approvalStatus || validation.approvalBlocked || !confirmed ||
+            (warnings.length > 0 && !warningsAck) || draftsPending || loading || savingKey !== null ||
+            approving || forwarded}
+          onClick={() => void handleApproveAll()}>
+          {approving ? "Submitting…" : forwarded ? "Submitted to the CA" : "Submit for CA approval"}
         </button>
       </section>}
+
+      {preview?.document.objectUrl && token && (
+        <dialog open className="ledger fixed inset-0 z-50 m-auto max-h-[90vh] w-[min(56rem,94vw)] overflow-auto p-4"
+          aria-label="Original source" onKeyDown={(event) => { if(event.key==="Escape") setPreview(null); }}>
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <strong>{preview.document.filename} · Page {preview.page}</strong>
+            <button type="button" className="quiet" autoFocus onClick={() => setPreview(null)}>Close source</button>
+          </div>
+          <OriginalPdf url={preview.document.objectUrl} token={token} page={preview.page} zoom={1} />
+        </dialog>
+      )}
     </div>
   );
 }

@@ -518,6 +518,7 @@ export function createCaApprovalRouter(): Router {
     requireRoles("admin", "ca_partner", "ca_associate"),
     companyAccess,
     async (req, res) => {
+      res.set("Cache-Control", "no-store");
       try {
         const companyId = String(req.params.companyId);
         const financialYear = String(req.query.financialYear ?? "").trim();
@@ -545,6 +546,7 @@ export function createCaApprovalRouter(): Router {
           filingId: filing.id,
           status: filing.status,
           automationReady: true,
+          revision: finalApproval.revision,
           snapshot: finalApproval.snapshot,
         });
       } catch (err) {

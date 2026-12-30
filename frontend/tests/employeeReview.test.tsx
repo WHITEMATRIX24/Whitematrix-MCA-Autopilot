@@ -17,7 +17,7 @@ const company = {
   archivedAt: null,
 };
 
-function mockEndpoints(approvalBlocked: boolean) {
+function mockEndpoints(approvalBlocked: boolean, testChoice = false) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
     if (url.includes("/aoc-mapping")) {
@@ -34,9 +34,9 @@ function mockEndpoints(approvalBlocked: boolean) {
           fields: [
             {
               definition: {
-                id: 106,
+                id: testChoice ? 61 : 106,
                 section: "04 · Balance sheet",
-                label: "Total assets",
+                label: testChoice ? "Consolidated statements required" : "Total assets",
                 formVersion: "v3-2025.07",
                 populationMethod: "rule_based_calculation",
                 dataType: "currency",
@@ -44,8 +44,8 @@ function mockEndpoints(approvalBlocked: boolean) {
                 manualInputRequired: false,
               },
               status: "extracted",
-              selectedValue: "12500000",
-              candidates: [
+              selectedValue: testChoice ? null : "12500000",
+              candidates: testChoice ? [] : [
                 {
                   id: "cand-1",
                   fieldKey: "totalAssets",
@@ -94,7 +94,7 @@ function mockEndpoints(approvalBlocked: boolean) {
                   category: "financial",
                   severity: "blocking_error",
                   affectedFieldKey: "totalAssets",
-                  inventoryId: 106,
+                  inventoryId: testChoice ? 61 : 106,
                   sourceEvidence: [],
                   extractedValue: "12500000",
                   expectedRelationship: "Total Assets = Equity + Liabilities",
@@ -165,7 +165,8 @@ describe("Phase 7 — EmployeeReviewPage", () => {
     expect(text).toContain("FIN-BS-001");
     expect(text).toContain("Checks passed (1)");
     expect(text).toContain("Not run, missing inputs (1)");
-    expect(text).toContain("04 · Balance sheet");
+    expect(text).toContain("Needs attention");
+    expect(text).not.toContain("564");
 
     const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
     await act(async () => {
@@ -237,10 +238,38 @@ describe("Phase 7 — EmployeeReviewPage", () => {
       await act(async () => button.click());
       await flush();
     };
-    await click("04 · Balance sheet");
+    expect(container.textContent).toContain("1 prepared value");
+    expect(container.textContent).toContain("12500000");
+    expect(container.textContent).toContain("BS!C3");
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Review or edit Total assets"]')!.click();
+    });
     await click("Save correction");
     const save = fetchSpy.mock.calls.find(([url]) => String(url).includes("/aoc-fields/totalAssets/correct"));
     expect(JSON.parse(String(save?.[1]?.body)).value).toBe("12500000");
     act(() => root.unmount());
   });
+  it("offers a Yes/No control next to the issue without assuming an answer", async () => {
+    const fetchSpy = mockEndpoints(true, true);
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => root.render(
+      <EmployeeReviewPage token="tok" company={company} financialYear="2025-26" documents={[]} />,
+    ));
+    await flush();
+    const control = container.querySelector<HTMLSelectElement>('[aria-label="Consolidated financial statements required?"]')!;
+    expect([...control.options].map((o) => o.value)).toEqual(["", "Yes", "No"]);
+    expect(control.value).toBe("");
+    await act(async () => {
+      control.value = "No";
+      control.dispatchEvent(new Event("change", { bubbles:true }));
+    });
+    await act(async () => [...container.querySelectorAll("button")]
+      .find((b) => b.textContent === "Save correction")!.click());
+    await flush();
+    const request = fetchSpy.mock.calls.find(([url]) => String(url).includes("/aoc-fields/inventory61/correct"));
+    expect(JSON.parse(String(request?.[1]?.body)).value).toBe("No");
+    await act(async () => root.unmount());
+  });
+
 });

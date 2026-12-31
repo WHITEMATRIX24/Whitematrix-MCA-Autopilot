@@ -8,13 +8,13 @@ import { EMPLOYEE_SCREENS, LANDING, resolveRoute, type Session } from "./routes.
 
 const SESSION = "mca-session";
 const pilot = import.meta.env.VITE_PILOT === "true";
-const accessToken = pilot ? "local-pilot" : SAMPLE_TOKEN;
+const accessToken = (workspace: Session["workspace"]) => pilot ? `local-pilot-${workspace}` : SAMPLE_TOKEN;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function savedSession(): Session | null {
   try {
     const { workspace, name } = JSON.parse(sessionStorage.getItem(SESSION) ?? "{}");
-    return (workspace === "employee" || workspace === "ca") && typeof name === "string" ? { workspace, name, accessToken } : null;
+    return (workspace === "employee" || workspace === "ca") && typeof name === "string" ? { workspace, name, accessToken: accessToken(workspace) } : null;
   } catch { return null; }
 }
 
@@ -64,7 +64,7 @@ export function App() {
     signingIn.current = window.setTimeout(() => {
       try { sessionStorage.setItem(SESSION, JSON.stringify({ workspace: role, name: username })); }
       catch { /* Signed in until reload when storage is off. */ }
-      setSession({ workspace: role, name: username, accessToken });
+      setSession({ workspace: role, name: username, accessToken: accessToken(role) });
       go(LANDING[role], true);
     }, 450);
   }

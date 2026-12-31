@@ -87,6 +87,8 @@ npm run build:extension
 
 Go to `chrome://extensions`, enable Developer mode, click **Load unpacked**, select `extension/dist` and pin MCA Autopilot. Reload the extension after each build.
 
+For the CA-approved AOC-4 workflow, see [AOC-4 Playwright and extension setup](extension/AOC4_AUTOFILL.md).
+
 For local mock-form testing only, optionally set `USE_SYNTHETIC_POC_DATA=true` in your own `server/.env`, restart the server, and use the mock DIR-12 form served over localhost. Sample payloads are blocked on live MCA. Restore `false` when working on the database-backed workflow.
 
 ### Build and test

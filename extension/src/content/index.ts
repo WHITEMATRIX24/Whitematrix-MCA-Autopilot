@@ -1,9 +1,9 @@
 import { fillFormFields } from "./autofill.js";
 
-if (!(globalThis as any).__mcaAutopilot014) {
-(globalThis as any).__mcaAutopilot014 = true;
+if (!(globalThis as any).__mcaAutopilot015) {
+(globalThis as any).__mcaAutopilot015 = true;
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (sender.id === chrome.runtime.id && message?.type === "MCA_PING") { sendResponse({ok:true,version:"0.1.4",path:location.pathname,controls:document.querySelectorAll("input,select,textarea").length}); return false; }
+  if (sender.id === chrome.runtime.id && message?.type === "MCA_PING") { sendResponse({ok:true,version:"0.1.6",path:location.pathname,controls:document.querySelectorAll("input,select,textarea").length}); return false; }
   if (sender.id !== chrome.runtime.id || !["FILL_MCA_FORM","PREVIEW_MCA_FORM"].includes(message?.type)) return false;
   try {
   const url = new URL(location.href);

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhiteMatrix MCA Autopilot",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "description": "Assisted visible-field pre-fill for CA-verified ROC filings. Never automates CAPTCHA, OTP, DSC, or submission.",
   "permissions": [
     "activeTab",

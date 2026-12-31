@@ -32,6 +32,7 @@ import { createApp } from "../src/app.js";
 import { prisma } from "../src/db/prisma.js";
 
 import { pilot } from "./pilot.js";
+import { createApprovedBrowser } from "../../extension/scripts/approved-browser.js";
 
 const root = join(process.cwd(), ".mca-pilot");
 const [db] = await prisma.$queryRaw<
@@ -54,12 +55,26 @@ const actor = await prisma.user.upsert({
 });
 if (!actor.isActive || actor.role !== "ca_partner")
   throw Error("Invalid pilot identity");
+const employee = await prisma.user.upsert({
+  where: { email: "employee@local-pilot.example.test" },
+  update: {},
+  create: { email: "employee@local-pilot.example.test", role: "ca_associate", fullName: "Local Pilot Employee", hashedPassword: "disabled" },
+});
+if (!employee.isActive || employee.role !== "ca_associate" || employee.hashedPassword !== "disabled") {
+  throw Error("Invalid pilot employee identity");
+}
+async function sharePilotCompanies(from: string, to: string) {
+  await prisma.$executeRaw`INSERT INTO company_access ("companyId", "userId")
+    SELECT "companyId", ${to}::uuid FROM company_access WHERE "userId" = ${from}::uuid
+    ON CONFLICT DO NOTHING`;
+}
 const secret = randomBytes(32).toString("hex");
 const pilotUrl = "http://127.0.0.1:4188";
 const sessionCookie = "mca_pilot_session";
+const approvedBrowser = createApprovedBrowser(pilotUrl + "/api/v1", secret);
 const app = express();
 let ready = false;
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   if (
     req.headers.host !== "127.0.0.1:4188" ||
     (req.headers.origin && req.headers.origin !== pilotUrl) ||
@@ -74,18 +89,47 @@ app.use((req, res, next) => {
     const cookie = req.headers.cookie?.split(";").some(
       (part) => part.trim() === `${sessionCookie}=${secret}`,
     );
-    const browserRequest = ready && cookie && req.headers.authorization === "Bearer local-pilot";
+    const office = req.headers.authorization === "Bearer local-pilot-ca" ? actor
+      : req.headers.authorization === "Bearer local-pilot-employee" ? employee : null;
+    const browserRequest = ready && cookie && office;
     if (!seedRequest && !browserRequest) {
       res.sendStatus(401);
       return;
     }
-    req.headers.authorization =
-      "Bearer " + signJwt({ sub: actor.id, email, role: "ca_partner" }, 60);
+    const user = seedRequest ? actor : office!;
+    try {
+      if (!seedRequest && req.method === "GET" && req.path === "/api/v1/ca-review/queue" && user.id === actor.id) {
+        await sharePilotCompanies(employee.id, actor.id);
+      }
+    } catch (error) { next(error); return; }
+    res.locals.pilotEmployee = !seedRequest && user.id === employee.id;
+    req.headers.authorization = "Bearer " + signJwt({ sub: user.id, email: user.email, role: user.role }, 60);
   }
   next();
 });
 app.use("/api/v1/auth", (_req, res) => {
   res.sendStatus(404);
+});
+app.post("/api/v1/local-pilot/aoc4-autofill", express.json({ limit: "4kb" }), async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!res.locals.pilotEmployee || req.headers.origin !== pilotUrl) { res.sendStatus(403); return; }
+  const { action, companyId, financialYear } = req.body ?? {};
+  if (!["open", "inspect", "fill", "close"].includes(action) || typeof companyId !== "string" ||
+      !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(companyId) ||
+      typeof financialYear !== "string" || !/^\d{4}-\d{2}$/.test(financialYear)) {
+    res.status(400).json({ error: "Choose a company and financial year." });
+    return;
+  }
+  try {
+    if (!await prisma.companyAccess.findFirst({ where: { companyId, userId: employee.id, company: { archivedAt: null } } })) {
+      res.status(404).json({ error: "Filing unavailable." });
+      return;
+    }
+    // The local controller rechecks the current approval before opening or writing to a draft.
+    res.json(await approvedBrowser(action, companyId, financialYear));
+  } catch (error) {
+    res.status(409).json({ error: error instanceof Error ? error.message : "Autofill stopped." });
+  }
 });
 app.use(createApp());
 // Page addresses such as /ca/approvals are handled by the React app, so they all get its index page.
@@ -107,6 +151,7 @@ try {
   const accessToken = secret;
   if (!(await prisma.company.count()))
     await pilot(base, accessToken, join(root, "sample"));
+  await sharePilotCompanies(actor.id, employee.id);
   try {
     await unlink(join(root, "Open MCA.html"));
   } catch (error) {

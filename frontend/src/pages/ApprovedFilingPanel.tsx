@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { fetchApprovedFiling, type ApprovedFiling } from "../api/client.js";
+import { fetchApprovedFiling, runLocalDraftAutofill, type ApprovedFiling, type DraftFillResult } from "../api/client.js";
 
 function approvedValues({ snapshot }: ApprovedFiling) {
   return (snapshot.fields ?? []).flatMap(({ id, section, label, selectedValue, status }) =>
@@ -18,6 +18,10 @@ export function ApprovedFilingPanel({ token, companyId, financialYear }: {
   const [filing, setFiling] = useState<ApprovedFiling | null>(null);
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
+  const [browserOpened, setBrowserOpened] = useState(false);
+  const [autofillBusy, setAutofillBusy] = useState(false);
+  const [result, setResult] = useState<DraftFillResult[] | null>(null);
+  const showAutofill = import.meta.env.VITE_PILOT === "true" && token === "local-pilot-employee";
 
   useEffect(() => {
     let active = true;
@@ -58,6 +62,19 @@ export function ApprovedFilingPanel({ token, companyId, financialYear }: {
     }
   }
 
+  async function controlBrowser(action: "open" | "fill" | "close") {
+    setAutofillBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await runLocalDraftAutofill(token, { companyId, financialYear }, action);
+      setBrowserOpened(action !== "close");
+      if (response.results) setResult(response.results);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Autofill stopped.");
+    } finally { setAutofillBusy(false); }
+  }
+
   const values = filing ? approvedValues(filing) : [];
 
   return <section className="ledger space-y-4 p-5" aria-labelledby="approved-filing-title">
@@ -72,6 +89,22 @@ export function ApprovedFilingPanel({ token, companyId, financialYear }: {
     </div>
     {error && <p role="alert">{error}</p>}
     {!filing && !error && <p role="status">Loading the approved values…</p>}
+    {filing && showAutofill && <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="action" disabled={autofillBusy} onClick={() => void controlBrowser(browserOpened ? "fill" : "open")}>
+          {autofillBusy ? "Working…" : browserOpened ? "Fill open MCA draft" : "Open MCA for autofill"}
+        </button>
+        {browserOpened && <button type="button" className="quiet" disabled={autofillBusy} onClick={() => void controlBrowser("close")}>Close autofill browser</button>}
+      </div>
+      {browserOpened && !result && <p className="muted">In the new Chrome window, sign in and open the matching AOC-4 draft. Confirm the CIN and financial period, then return here to fill it.</p>}
+      {result && <div role="status">
+        <p>{result.filter((item) => item.status === "filled").length} filled · {result.filter((item) => item.status === "matching").length} already matched · {result.filter((item) => item.reason).length} to review</p>
+        <p className="muted">Review the draft in MCA before signing and submitting.</p>
+        <details><summary>Fields to review</summary><ul className="list-disc pl-5">
+          {result.filter((item) => item.reason).map(({ id, reason }) => <li key={id}>{values.find((field) => field.id === id)?.label ?? `Field ${id}`} · {reason}</li>)}
+        </ul></details>
+      </div>}
+    </div>}
     {filing && <details>
       <summary className="cursor-pointer font-semibold">View approved values</summary>
       <dl className="mt-3 grid gap-3 sm:grid-cols-2">

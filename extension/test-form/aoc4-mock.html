@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>AOC-4 autofill test</title>
+<h1>AOC-4 autofill test fixture</h1>
+<form>
+  <p><label>1 (a) *Corporate Identity Number (CIN) <input id="cin" value="U72900MH2020PTC000001" readonly></label></p>
+  <p><label>1 (a) *Corporate Identity Number (CIN) <input id="alternate-cin" aria-controls="cin-suggestions"></label></p>
+  <div id="cin-suggestions" role="listbox" hidden>
+    <button type="button" role="option">U72900MH2020PTC000002</button>
+    <button type="button" role="option" id="approved-suggestion">U72900MH2020PTC000001</button>
+  </div>
+  <table id="company-suggestions" hidden><tbody id="companyNameCustomTable">
+    <tr id="wrong-company-suggestion"><td>Sample company</td><td>U72900MH2020PTC000002</td></tr>
+    <tr id="right-company-suggestion"><td>Sample company</td><td>U72900MH2020PTC000001</td></tr>
+  </tbody></table>
+  <p><label>2 (a) *Name of the company <input id="company-name" value="Sample company" readonly></label></p>
+  <p><label>Enter Company Name To find CIN <input id="company-search"></label><button id="autoSearchIcon" type="button">Search</button></p>
+  <p><label>Financial year from <input id="period-from" type="date" value="2025-04-01"></label></p>
+  <p><label>Financial year to <input id="period-to" type="date" value="2026-03-31"></label></p>
+  <p><label>(c) *e-mail ID of the company <input id="email" type="email"></label></p>
+  <p><label>Board approval of statements <input id="board" type="date"></label></p>
+  <p><label>Nature of financial statements <select id="nature">
+    <option value="">Choose</option><option value="adopted">Adopted Financial statements</option><option value="provisional">Provisional unadopted</option>
+  </select></label></p>
+  <fieldset><legend>AGM held</legend>
+    <label><input type="radio" name="agm" value="Y">Yes</label>
+    <label><input type="radio" name="agm" value="N">No</label>
+  </fieldset>
+  <p id="agm-details" hidden><label>AGM date <input id="agm-date" type="date"></label></p>
+  <fieldset><legend>AGM extension granted</legend>
+    <label><input type="radio" name="extension" value="Y">Yes</label>
+    <label><input type="radio" name="extension" value="N">No</label>
+  </fieldset>
+  <p><label>Total assets (current year) <input id="assets" type="number" step="any"></label></p>
+  <p><label>Total assets (previous year) <input id="prior-assets" type="number" step="any"></label></p>
+  <table>
+    <tr><th>Balance sheet item</th><th>Figures at end of current reporting period</th><th>Figures at end of previous reporting period</th></tr>
+    <tr><th>Share capital</th><td><input aria-label="Share capital" id="guideContainer-rootPanel-panel-panel-panel3AOC4-panel_2074267803_cop_1947944060-capital-current"></td>
+      <td><input aria-label="Share capital" id="guideContainer-rootPanel-panel-panel-panel3AOC4-panel_2074267803_cop_1947944060-capital-prior"></td></tr>
+  </table>
+  <p><label>One-time password <input id="otp"></label></p>
+  <button>Submit</button>
+</form>
+<script>
+  const form = document.querySelector("form");
+  document.getElementById("autoSearchIcon").addEventListener("click", () => {
+    document.body.dataset.nameSearch = "true";
+    if (document.getElementById("company-search").value === "Sample company") document.getElementById("company-suggestions").hidden = false;
+  });
+  document.getElementById("alternate-cin").addEventListener("input", (event) => {
+    document.getElementById("cin-suggestions").hidden = !event.target.value || document.body.dataset.companyLookupOnly === "true";
+  });
+  document.getElementById("approved-suggestion").addEventListener("click", () => {
+      document.getElementById("cin").value = "U72900MH2020PTC000001";
+      document.getElementById("company-name").value = "Sample company";
+      document.getElementById("cin-suggestions").hidden = true;
+  });
+  document.getElementById("right-company-suggestion").addEventListener("click", () => {
+    document.getElementById("approved-suggestion").click();
+    document.getElementById("company-suggestions").hidden = true;
+  });
+  document.getElementById("wrong-company-suggestion").addEventListener("click", () => {
+    document.body.dataset.wrongCompanySelected = "true";
+  });
+  form.addEventListener("change", () => {
+    document.getElementById("agm-details").hidden = form.elements.agm.value !== "Y";
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    document.body.dataset.submitted = "true";
+  });
+</script>
+</html>

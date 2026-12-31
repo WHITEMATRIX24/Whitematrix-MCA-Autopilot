@@ -35,6 +35,8 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
     const approve = () =>
       request(app).post(root + "/employee-approve-all").set("Authorization", employee)
         .send({ financialYear, datasetConfirmed: true, warningsAcknowledged: true });
+    const handoff = () => request(app).get(`${root}/approved-filing-snapshot?financialYear=${financialYear}`)
+      .set("Authorization", employee);
     const assets = (fields: any[]) => fields.find((f) => (f.definition?.id ?? f.id) === 106);
 
     expect((await approve()).status).toBe(409);
@@ -49,10 +51,22 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
     const forwarded = await approve();
     expect(forwarded.body.validation?.issues ?? []).toEqual([]);
     expect(forwarded.status).toBe(200);
+    expect((await handoff()).status).toBe(409);
     const final = await request(app).post(root + "/ca-final-approve-all").set("Authorization", partner)
       .send({ financialYear, datasetConfirmed: true });
     expect(final.body.error).toBeUndefined();
     expect(final.status).toBe(200);
+
+    const approved = await handoff();
+    expect(approved.status).toBe(200);
+    expect(approved.headers["cache-control"]).toBe("no-store");
+    expect(approved.body).toMatchObject({ filingId: filing.id, revision: final.body.approval.revision });
+    expect(assets(approved.body.snapshot.fields).selectedValue).toBe("12500000");
+
+    const edited = await request(app).patch(root + "/aoc-fields/totalAssets/correct")
+      .set("Authorization", employee).send({ financialYear, value: "12500001" });
+    expect(edited.status).toBe(200);
+    expect((await handoff()).status).toBe(409);
 
     const checks = await prisma.filingCheck.findMany({
       where: { filingId: filing.id, trigger: { in: ["employee_approval", "ca_final_approval"] } },

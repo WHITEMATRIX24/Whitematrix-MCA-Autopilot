@@ -816,6 +816,7 @@ export interface CaSnapshot {
   companyCin?: string;
   financialYear?: string;
   datasetHash?: string | null;
+  formVersion?: string;
   actorEmail?: string;
   approvedAt?: string;
   notes?: string;
@@ -871,6 +872,25 @@ export const fetchCaQueue = async (token: string) =>
 
 export const fetchCaReview = (token: string, { companyId, financialYear }: CaTarget) =>
   caRequest<CaReviewDetail>(token, `/companies/${companyId}/ca-review?${new URLSearchParams({ financialYear })}`, "Could not load this filing");
+
+export interface ApprovedFiling {
+  filingId: string;
+  revision: number;
+  status: "ready_for_filing";
+  snapshot: CaSnapshot;
+}
+
+export const fetchApprovedFiling = (token: string, { companyId, financialYear }: CaTarget) =>
+  caRequest<ApprovedFiling>(token, `/companies/${companyId}/approved-filing-snapshot?${new URLSearchParams({ financialYear })}`, "Could not load the approved filing");
+
+export interface DraftFillResult {
+  id: number;
+  status: "filled" | "matching" | "skipped" | "needs_review";
+  reason?: string;
+}
+
+export const runLocalDraftAutofill = (token: string, target: CaTarget, action: "open" | "fill" | "close") =>
+  caRequest<{ results?: DraftFillResult[] }>(token, "/local-pilot/aoc4-autofill", "Could not run MCA autofill", { ...target, action });
 
 export const approveCaFiling = (token: string, { companyId, financialYear }: CaTarget, expectedRevision: number) =>
   caRequest(token, `/companies/${companyId}/ca-final-approve-all`, "Could not approve this filing",

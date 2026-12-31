@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { connectContentScript } from "../src/popup/connection.js";
 
 const path = "/form-dir12.html";
-const ready = { ok: true, version: "0.1.4", path, controls: 9 };
+const ready = { ok: true, version: "0.1.6", path, controls: 9 };
 function chromeMock(sendMessage: any, executeScript?: any) {
   return { tabs: { sendMessage }, scripting: executeScript ? { executeScript } : undefined } as unknown as typeof chrome;
 }

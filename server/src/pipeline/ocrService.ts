@@ -6,6 +6,7 @@ import { readOffice } from "./office.js";
 import type { AllowedFileType } from "../services/storageService.js";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createWorker } from "tesseract.js";
+import { readAuditorStamp } from "./auditorStamp.js";
 import {
   detectOcrHazards,
   preprocessCanvasForOcr,
@@ -21,6 +22,7 @@ export interface ExtractedPageText {
   text: string;
   method: "pdf_text" | "office_text" | "tesseract_ocr";
   ocrWarnings?: string[];
+  auditorStampText?: string[];
 }
 
 export interface OcrResult {
@@ -68,6 +70,7 @@ export async function extractDigitalPdfPages(buffer: Buffer): Promise<OcrResult>
       const content = await page.getTextContent();
       let text = content.items.map(item => "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "").join("").trim();
       let method: ExtractedPageText["method"] = "pdf_text";
+      let auditorStampText: string[] | undefined;
       if (!text) {
         const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({scale: Math.min(3, 3200 / Math.max(base.width, base.height))});
@@ -79,12 +82,20 @@ export async function extractDigitalPdfPages(buffer: Buffer): Promise<OcrResult>
           const preprocessed = preprocessCanvasForOcr(canvas);
           text = (await worker.recognize(preprocessed)).data.text.trim();
           method = "tesseract_ocr";
+          if (/\bUDIN\b/i.test(text) && !/membership\s*(?:number|no\.?)\s*[:.]?\s*\d{5,8}\b/i.test(text)) {
+            try {
+              auditorStampText = await readAuditorStamp(canvas, worker);
+            } catch (error) {
+              // Supplemental OCR must not discard the text already read from the page.
+              console.warn("Auditor stamp OCR failed on page", i, error instanceof Error ? error.name : "Error");
+            }
+          }
         }
       }
       const form = i===1 ? text : pages[0].text;
       const layout = method==="pdf_text" && /Form\s+(?:No\.?\s*)?AOC[- ]4\b/i.test(form) ? await pdfLayout(page,content) : undefined;
       const ocrWarnings = method === "tesseract_ocr" ? detectOcrHazards(text) : undefined;
-      pages.push({pageNumber:i, text, method, layout, ...(ocrWarnings?.length ? { ocrWarnings } : {})});
+      pages.push({pageNumber:i, text, method, layout, ...(auditorStampText?.length ? { auditorStampText } : {}), ...(ocrWarnings?.length ? { ocrWarnings } : {})});
       page.cleanup();
     }
     if (!pages.some(p => p.text)) throw new OcrProcessingError("No readable PDF text.");

@@ -1,4 +1,4 @@
-const CONTENT_VERSION = "0.1.4";
+const CONTENT_VERSION = "0.1.6";
 const RELOAD_HELP = "Chrome has not loaded the updated extension permissions. Open chrome://extensions, reload WhiteMatrix MCA Autopilot, then refresh the MCA form.";
 
 export async function connectContentScript(api: typeof chrome, tabId: number, expectedPath: string) {

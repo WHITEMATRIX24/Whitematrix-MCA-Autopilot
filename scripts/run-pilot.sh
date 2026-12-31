@@ -24,8 +24,15 @@ unset PGSERVICE PGOPTIONS PGPASSWORD PGHOSTADDR
 if [ ! -e "$root/db" ]; then
   initdb -D "$root/db" -U mca_owner --auth-local=trust --auth-host=reject --locale=C -E UTF8 >/dev/null
 fi
-pg_ctl -D "$root/db" -l "$root/postgres.log" -o "-k \"$root\" -h '' -p $PGPORT" -w start
-trap 'pg_ctl -D "$root/db" -m fast -w stop' EXIT
+if pg_ctl -D "$root/db" status >/dev/null 2>&1; then
+  if [ "$(psql -X -d postgres -Atc 'SHOW data_directory')" != "$root/db" ]; then
+    printf '%s\n' 'The running PostgreSQL socket does not belong to this pilot.' >&2
+    exit 1
+  fi
+else
+  pg_ctl -D "$root/db" -l "$root/postgres.log" -o "-k \"$root\" -h '' -p $PGPORT" -w start
+  trap 'pg_ctl -D "$root/db" -m fast -w stop' EXIT
+fi
 if ! psql -X -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='mca_prototype'" | grep -qx 1; then
   createdb mca_prototype
 fi
@@ -35,6 +42,12 @@ if [ ! -f "$root/schema-ready" ]; then
    -f server/prisma/migrations/0004_checks/migration.sql -c 'CREATE ROLE mca_runtime LOGIN' \
    -v runtime=mca_runtime -f server/scripts/runtime.sql
   touch "$root/schema-ready"
+fi
+if ! psql -X -Atc "SELECT 1 FROM users WHERE email='employee@local-pilot.example.test'" | grep -qx 1; then
+  mca_backup=$(mktemp -d "$root/backup-autofill.XXXXXXXX")
+  pg_dump -Fc -f "$mca_backup/database.dump"
+  pg_restore -l "$mca_backup/database.dump" >/dev/null
+  printf '%s\n' 'Local database backup verified before provisioning the pilot employee.'
 fi
 if [ ! -f "$root/manifest" ]; then
   backend/.venv/bin/python backend/app/pipeline/sample.py "$root/sample"

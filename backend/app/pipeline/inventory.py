@@ -107,7 +107,8 @@ def bind(rows, *, derive=True):
 
 def schedules(wb,cache,end,year):
     """Read notes by caption, not sheet index. Keep class, unit and period explicit."""
-    from statements import norm, year_end
+    from statements import norm, year_end, detect_sheet_unit
+    from asset_evidence import asset_name, asset_reconciliation
     out=[]
     for page,sheet in enumerate(wb,1):
         if sheet.sheet_state!="visible":continue
@@ -119,6 +120,9 @@ def schedules(wb,cache,end,year):
             row=dict(location=ref,page=page,raw=str(v),unit=unit,period=year,origin="statement")
             out.append(indexed(row,number,v,formula or (cell.value if cell.data_type=="f" else None)))
         shares=blocks=None
+        asset_classes=set()
+        asset_label_column=None
+        _, asset_multiplier=detect_sheet_unit(" ".join(str(c.value).lower() for r in sheet.iter_rows(max_row=min(10,sheet.max_row)) for c in r if c.value))
         current=None
         for idx,row in enumerate(sheet.iter_rows(),1):
             labels={norm(c.value):i for i,c in enumerate(row) if c.data_type=="s" and c.value}
@@ -150,23 +154,51 @@ def schedules(wb,cache,end,year):
                             # Extract explicit separate paid-up INR column only when header proves it is paid-up.
                             if col+2 < len(columns) and "paid" in norm(columns[col+2].value or "") and n in (197, 271):
                                 record(n+2,row[col+2],formula="Explicit paid-up column")
-            if all(x in labels for x in ("gross block","depreciation block","net block")):
+            first_columns={
+                key:min((labels[name] for name in aliases if name in labels),default=None)
+                for key,aliases in {
+                    193:("gross block","gross carrying amount","gross cost"),
+                    194:("depreciation block","accumulated depreciation"),
+                    None:("net block","net carrying amount","net book value"),
+                }.items()
+            }
+            if all(col is not None for col in first_columns.values()):
                 blocks={}
-                for j,c in enumerate(cached[idx+1]):
-                    name=norm(c.value)
-                    for prefix,n in [("cost as on",193),("up to",194),("as on",None)]:
-                        if name.startswith(prefix) and year_end(name[len(prefix):].strip())==end:
-                            blocks[n]=j
+                asset_classes.clear()
+                asset_label_column=next((labels[x] for x in ("particulars","description","asset class") if x in labels),None)
+                ordered=sorted(first_columns, key=lambda k:first_columns[k])
+                next_row=cached[idx+1]
+                for k,key in enumerate(ordered):
+                    start=first_columns[key]
+                    stop=first_columns[ordered[k+1]] if k+1<len(ordered) else len(next_row)
+                    closing=[]
+                    for col in range(start,stop):
+                        heading=norm(next_row[col].value)
+                        heading=re.sub(r"^(?:cost as on|up to|upto|as on|as at|closing(?: balance)?(?: as (?:at|on))?)\s+","",heading)
+                        if year_end(heading)==end:
+                            closing.append(col)
+                    if len(closing)==1:blocks[key]=closing[0]
                 continue
             if blocks and "total" in labels:
                 if all(n in blocks for n in (193,194,None)):
-                    for n in (193,194):record(n,row[blocks[n]])
-                    vals=[cached[row[blocks[n]].coordinate].value for n in (193,194,None)]
-                    if all(type(v) in (int,float) for v in vals):
-                        gross,dep,net=map(lambda x:Decimal(str(x)),vals)
-                        if abs(gross-dep-net)>Decimal(".01"):
-                            for item in out[-2:]:item.update(formula="Gross less depreciation differs from net block",warning="Check asset register")
+                    if asset_multiplier == 1:
+                        for n in (193,194):record(n,row[blocks[n]])
+                        diagnostics=asset_reconciliation(wb,cache,sheet,page,year,row,
+                                                         [blocks[n] for n in (193,194,None)],asset_classes)
+                        if diagnostics:
+                            warning=diagnostics[0]["warning"]
+                            if len(diagnostics)>1:warning+=" Historical purchase costs reconcile; see document evidence."
+                            closing_refs={sheet.title+"!"+row[blocks[n]].coordinate for n in (193,194)}
+                            for item in out[-2:]:
+                                if item["location"] in closing_refs:item["warning"]=warning
+                            out.extend(diagnostics)
                 blocks=None
+            elif blocks and asset_label_column is not None and all(n in blocks for n in (193,194,None)):
+                name=row[asset_label_column].value
+                has_amounts=all(type(cached[row[blocks[n]].coordinate].value) in (float,int)
+                                for n in (193,194,None))
+                if isinstance(name,str) and asset_name(name) and has_amounts:
+                    asset_classes.add(asset_name(name))
             if current is not None and any(re.fullmatch(r"\d[\d,]* equity shares of (?:rs\.?|inr|₹)\s*[\d,.]+ each",name) for name in labels):
                 context=" ".join(norm(c.value) for r in sheet.iter_rows(min_row=max(1,idx-3),max_row=idx-1) for c in r if c.value)
                 if "authorised" in context and "paid up" not in context and current+1<len(row):

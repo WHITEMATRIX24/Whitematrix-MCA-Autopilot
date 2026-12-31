@@ -100,6 +100,7 @@ def extract(kind, year, stream):
 
     if kind not in ("xlsx", "docx"):
         pages=json.load(stream)
+        from auditor_stamp import stamp_evidence
         if (kind=="pdf" and pages and pages[0].get("layout") and
                 re.search(r"Form\s+(?:No\.?\s*)?AOC[- ]4\b", pages[0]["text"],re.I)
                 and "corporate identity number" in pages[0]["text"].lower()):
@@ -115,11 +116,11 @@ def extract(kind, year, stream):
                 if "_SRN_FORM_" in pages[0]["text"]:
                     from filed_inventory import board_rows
                     return pack+board_rows(pages,year)
-                return bind(pack+report_notes(lines,"scan",year))
+                return bind(pack+report_notes(lines,"scan",year)+stamp_evidence(pages))
         for page in pages:
             for n, text in enumerate(page["text"].splitlines(), 1):
                 line(text, page["pageNumber"], f'{page["method"]} page {page["pageNumber"]}, line {n}')
-        return rows
+        return rows+stamp_evidence(pages)
 
     data = io.BytesIO(stream.read())
     with zipfile.ZipFile(data) as archive:

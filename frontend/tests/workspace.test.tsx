@@ -25,8 +25,9 @@ it("restores the employee session, switches theme, moves between pages and remov
   act(() => theme.click());
   expect(container.querySelector(".workspace")?.getAttribute("data-theme")).toBe("dark");
 
-  await press("Check details");
-  await until(() => container.textContent?.includes("Document Extraction & Verification Workspace"));
+  await press("Review filing");
+  await until(() => location.pathname === "/employee/review" && container.textContent?.includes("Needs attention"));
+  expect(container.textContent).not.toContain("564-field coverage");
   expect(container.textContent).not.toContain("Approve entire AOC-4");
   await act(async () => { history.back(); await new Promise((r) => setTimeout(r, 50)); });
   await until(() => location.pathname === "/employee/dashboard" && container.textContent?.includes("fields verified"));

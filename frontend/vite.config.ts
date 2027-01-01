@@ -28,5 +28,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Newer Node versions have their own localStorage, which hides the one jsdom provides.
+    poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
   },
 });

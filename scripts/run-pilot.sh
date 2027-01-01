@@ -42,7 +42,7 @@ if [ ! -f "$root/manifest" ]; then
 fi
 (cd "$root/sample" && shasum -a 256 -c ../manifest)
 export SYNTHETIC_SHA256=$(cut -d' ' -f1 "$root/manifest"|paste -sd, -)
-export LOCAL_STORAGE_PATH="$root/files" NODE_ENV=development REQUIRE_REAL_AUTH=true USE_SYNTHETIC_POC_DATA=false
+export LOCAL_STORAGE_PATH="$root/files" NODE_ENV=development REQUIRE_REAL_AUTH=true
 export ENABLE_LABEL_MAPPING=false ALLOW_ACCOUNT_REQUESTS=false
 export CLAMSCAN_PATH="$(command -v clamscan || true)"
 if [ -f "$root/av/main.cvd" ]; then export MCA_AV_DATABASE="$root/av"; fi

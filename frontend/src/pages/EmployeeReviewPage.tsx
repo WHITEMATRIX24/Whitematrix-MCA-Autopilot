@@ -422,6 +422,10 @@ export function EmployeeReviewPage({
         {validation?.approvalBlocked && (
           <div className="note" data-tone="bad"><ShieldAlert size={18} /><p>Fix {blocking.join(", ") || "the reported issues"} before you submit.</p></div>
         )}
+        {approvalStatus?.hasApprover === false && (
+          <div className="note" data-tone="warn"><AlertTriangle size={18} />
+            <p><strong>No CA can open this company yet.</strong> Ask an administrator to share it with a CA under Company profile, Company access. You can't approve your own filing.</p></div>
+        )}
         <button
           type="button"
           className="action"

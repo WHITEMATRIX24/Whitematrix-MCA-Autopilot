@@ -13,6 +13,7 @@ let box: HTMLDivElement;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  vi.stubEnv("MODE", "sample");
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(Error("The sample workspace must not call a server"))));
   box = document.body.appendChild(document.createElement("div"));
 });
@@ -20,6 +21,7 @@ afterEach(() => {
   act(() => root?.unmount());
   box.remove();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function until(check: () => unknown, label: string) {

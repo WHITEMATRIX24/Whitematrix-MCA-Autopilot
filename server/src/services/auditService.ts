@@ -11,12 +11,7 @@ export interface AuditEventInput {
   details?: Prisma.InputJsonValue;
 }
 
-/**
- * Append-only audit logger (application-level).
- * Intentionally exposes only `recordAuditEvent` (no update/delete operations).
- * Note: Database-level immutability (e.g. REVOKE UPDATE, DELETE or DB triggers
- * on `audit_logs`) is not yet enforced at the PostgreSQL role/DDL level.
- */
+/** Adds one audit row. The runtime database login cannot change or delete rows (server/scripts/runtime.sql). */
 export async function recordAuditEvent(
   input: AuditEventInput,
   tx?: Prisma.TransactionClient,

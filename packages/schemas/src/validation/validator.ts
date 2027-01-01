@@ -34,10 +34,6 @@ export function listFormProfiles(): FormMappingDefinition[] {
   return PROFILE_REGISTRY.filter(entry => entry.definition.status !== "placeholder").map(entry => entry.definition);
 }
 
-export function listSupportedForms(): FormType[] {
-  return Array.from(new Set(PROFILE_REGISTRY.map((entry) => entry.definition.formType)));
-}
-
 export function getFormMapping(
   formType: FormType,
   formVersion?: string,

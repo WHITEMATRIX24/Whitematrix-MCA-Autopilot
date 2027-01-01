@@ -40,23 +40,55 @@ CAPTIONS = {
     "depreciation and amortization expenses":"depreciationExpense",
     "depreciation and amortisation expenses":"depreciationExpense",
     "payments to auditors":"auditorPayments","payment to auditors":"auditorPayments",
-    "audit fee":"auditFees","income from services":"serviceIncome"
+    "audit fee":"auditFees","income from services":"serviceIncome",
+    "other long term liabilities":"otherNonCurrentLiabilities","total equity and liabilities":"combinedTotal",
+    "deferred tax liability":"deferredTaxLiabilities","employee benefits expenses":"employeeBenefits",
+    "purchase of stock in trade":"stockPurchases","current tax expense":"currentTax",
+    "profit before exceptional items and tax":"preExceptional","profit/(loss) before tax":"profitBeforeTax",
+    "profit for the year":"profitAfterTax","profit/(loss) for the year":"profitAfterTax",
+    "(loss)/profit for the year":"profitAfterTax","profit for the period":"profitAfterTax",
+    "profit after tax for the year":"profitAfterTax","profit/(loss) after tax":"profitAfterTax",
+    "basic":"basicEPS","diluted":"dilutedEPS",
 }
+
+
+def simplify(s):
+    """One spelling for captions that differ only in numbering, dashes, '&' or -ise/-ize."""
+    s=norm(str(s).replace("’","'")).replace("&"," and ").replace("amortis","amortiz")
+    s=re.sub(r"[-–—/,]"," ",s)
+    s=re.sub(r"^(?:(?:\(?(?:[ivx]{1,5}|[a-z]|\d{1,2})[).]|(?:less|add)\s*:)\s*)+|^[ivx]{1,5}\s+","",s.strip())
+    return " ".join(re.sub(r"[;:*]+(?: and)?$","",s.strip()).split())
+
+
+def caption(label):
+    """Form key for a balance sheet or profit and loss caption, or None."""
+    s=simplify(label)
+    if s.startswith("total outstanding dues of micro"):return "msmePayables"
+    if s.startswith("total outstanding dues of creditors other than micro"):return "otherPayables"
+    if s.startswith("changes in inventor"):return "inventoryChange"
+    if s.startswith("profit before exceptional and extraordinary"):return "preExceptional"
+    if s.startswith("profit before extraordinary"):return "preExtraordinary"
+    if re.match(r"short term provisions\b",s):return "shortProvisions"
+    bare=s
+    while bare not in SIMPLE and re.search(r"\s*\([^()]*\)$",bare):bare=re.sub(r"\s*\([^()]*\)$","",bare)
+    return SIMPLE.get(bare)
+
+
+DAY=r"(?:31(?:st)?[\s./-]+(?:03|mar(?:ch)?)|mar(?:ch)?\s+31(?:st)?)[\s.,/'’-]+(\d{4}|\d{2})\b"
+FY=r"(?:FY\s*)?\b(20\d{2})\s*[-–/]\s*(\d{4}|\d{2})\b"
+LEAD=r"(?:figures\s+)?(?:as\s+(?:on|at)\s+|(?:for\s+the\s+)?(?:financial\s+)?(?:year|period)\s+ended\s+(?:on\s+)?)?"
 
 
 def year_end(v):
     if isinstance(v,date):
         return v.year if (v.month,v.day)==(3,31) else None
-    text = str(v).strip()
-    m=re.fullmatch(r"(?:(?:as on|as at|year ended)\s+)?31(?:st)?[ ./-]+(?:03|mar(?:ch)?)[ ./-]+(\d{4})",text,re.I)
+    text = " ".join(str(v).split())
+    m=re.fullmatch(LEAD+DAY+r"(?:\s*\(?(?:₹|rs\.?|inr|amount[^)]*|(?:un)?audited)\)?)*",text,re.I)
     if m:
-        return int(m[1])
-    fy=re.fullmatch(r"(?:FY\s*)?(\d{4})\s*[-–/]\s*(\d{2}|\d{4})",text,re.I)
-    if fy:
-        start,last=fy.groups()
-        end=int(start)+1
-        if str(end)[-len(last):]==last:
-            return end
+        return int(m[1])+(2000 if len(m[1])==2 else 0)
+    fy=re.fullmatch(FY,text,re.I)
+    if fy and str(int(fy[1])+1).endswith(fy[2]):
+        return int(fy[1])+1
     return None
 
 
@@ -74,6 +106,9 @@ def detect_sheet_unit(header_text):
 
 def norm(s):
     return re.sub(r"^\([a-z0-9iv]+\)\s*","", " ".join(str(s).lower().split()))
+
+
+SIMPLE = {simplify(k):v for k,v in CAPTIONS.items()}
 
 
 def money(n):
@@ -226,15 +261,17 @@ def comparative(wb,cache,year):
             "balance sheet" in text and sname in ("bs", "balance sheet")
         )
     def is_pl(sheet, text):
+        text = text.replace("&", "and")
         sname = sheet.title.strip().lower()
         if re.search(r"\b(note|notes|sch|schedule|annex|working|calc|ratio|dep|asset|tax|summary|tb)\b", sname):
             return False
         return "statement of profit and loss" in text or (
-            ("profit and loss" in text or "profit & loss" in text) and sname in ("p&l", "pl", "profit and loss")
+            "profit and loss" in text and (sname in ("p&l", "pl", "profit and loss") or (
+                re.search(r"(?:year|period) ended", text) and "notes " not in text))
         )
     titles={s.title:title(s) for s in sheets}
     # Require explicit statement headings (not bare "BS"/"P&L" tab names used by legacy simple workbooks)
-    if not any("balance sheet" in t for t in titles.values()) or not any("profit and loss" in t or "profit & loss" in t for t in titles.values()):
+    if not any(is_bs(s, titles[s.title]) or is_pl(s, titles[s.title]) for s in sheets):
         return None
     if not re.fullmatch(r"\d{4}-\d{2}",year):
         raise ValueError("Reporting year required")
@@ -293,28 +330,24 @@ def comparative(wb,cache,year):
             if periods:
                 col=prev=None
                 indices=[i for i,v in periods if v==end]
-                if len(indices)>1 and main:raise ValueError("Ambiguous period")
-                if len(indices)==1 and any(norm(c.value) in ('particulars','description') for c in r[:indices[0]]):
+                if len(indices)>1 and main:raise ValueError(f"{s.title}: more than one column is headed 31 March {end}. Keep one.")
+                # The years can sit up to two rows above or below the "Particulars" heading.
+                if len(indices)==1 and any(simplify(c.value or "") in ("particulars","description")
+                        for near in s.iter_rows(min_row=max(1,idx-2),max_row=idx+2,max_col=indices[0]) for c in near):
                     col=indices[0]
                     prev=next((i for i,v in periods if v==end-1),None)
                     found=True
                     header_ref=s.title+"!"+r[col].coordinate
                 continue
             if col is None:continue
-            labels=[norm(c.value) for c in r[:col] if isinstance(c.value,str)]
+            labels=[simplify(c.value) for c in r[:col] if isinstance(c.value,str)]
             if 'assets' in labels:section='assets'
             if 'equity and liabilities' in labels:section='liabilities'
             key=None
             for label in labels:
-                if label=="total" and section:
+                if re.fullmatch(r"total(?: \([^)]*\))?",label) and section:
                     key="totalAssets" if section=="assets" else "combinedTotal"
-                elif label in CAPTIONS:key=CAPTIONS[label]
-                elif label.startswith("short term provisions -"):key="shortProvisions"
-                elif label.startswith(("total revenue (","total income (")):key="totalIncome"
-                elif label.startswith("profit before exceptional and extraordinary"):key="preExceptional"
-                elif label.startswith("profit before extraordinary"):key="preExtraordinary"
-                elif label.startswith("profit before tax ("):key="profitBeforeTax"
-                elif label.startswith("profit/(loss) for the period ("):key="profitAfterTax"
+                else:key=caption(label)
                 if key:break
             if not key or (not main and key not in ("auditFees","serviceIncome")):continue
             c=r[col]
@@ -339,14 +372,16 @@ def comparative(wb,cache,year):
             if x.value in (None,"","-"):continue
             parsed = parse_indian_number(x.value)
             if parsed is None:
-                raise ValueError("Invalid amount in mapped cell")
+                raise ValueError(f"{loc}: \"{x.value}\" is not an amount. Correct the cell.")
             prior_raw = cache[s.title][r[prev].coordinate].value if prev is not None else None
             prior_parsed = parse_indian_number(prior_raw) if prior_raw is not None else None
-            scaled = parsed * unit_mult
+            if key.endswith("EPS"):mult=Decimal(1)
+            else:mult=unit_mult
+            scaled = parsed * mult
             scaled_prior = (
                 None
                 if prior_raw is None
-                else (str(prior_raw) if unit_mult == 1 else (None if prior_parsed is None else money(prior_parsed * unit_mult)))
+                else (str(prior_raw) if mult == 1 else (None if prior_parsed is None else money(prior_parsed * mult)))
             )
             emit(
                 key,
@@ -362,7 +397,7 @@ def comparative(wb,cache,year):
             )
         if main and found and not one('financialYearEnd'):
             emit('financialYearEnd',f'{end}-03-31','Reporting date',header_ref,page)
-        if main and not found:raise ValueError("No matching reporting period")
+        if main and not found:raise ValueError(f"{s.title}: no column is headed with the year ended 31 March {end}. Check the financial year and the column headings.")
     def derive(key,items,signs,label):
         total=sum(Decimal(item['value'])*sign for item,sign in zip(items,signs))
         emit(key,money(total),label,' + '.join(item['location'] for item in items),items[0]['page'],total,label,unit='inr')
@@ -395,4 +430,65 @@ def comparative(wb,cache,year):
                 derive("otherExpenses",[other,fee],[1,-1],"Other expense less included audit fee")
     if fee and other and other["field"]=="otherExpenses":
         other["field"]="unverifiedExpenseSplit"
+    return rows
+
+
+AMOUNT=re.compile(r"\(?[-−]?[\d,]*\d(?:\.\d+)?\)?|[-–—]|nil",re.I)
+NOTE=re.compile(r"\d{1,2}(?:\.\d{1,2})?[a-z]?",re.I)
+
+
+def text_statements(pages,year):
+    """Read statement tables from PDF or scanned text, by giving comparative() one sheet per page."""
+    from openpyxl import Workbook
+    wb=Workbook()
+    wb.remove(wb.active)
+    numbers,scans,scaled={},set(),{}
+    for page in pages:
+        lines=[" ".join(t.split()) for t in page["text"].splitlines()]
+        top=" ".join(lines[:10]).lower().replace("&","and")
+        title=next((i for i,t in enumerate(lines[:10]) if re.match(
+            r"(?:standalone |audited )*(?:balance sheet as |(?:statement of )?profit and loss\b)",t.lower().replace("&","and"))),None)
+        if title is None or "consolidated" in top or re.search(r"\bnotes (?:to|forming)\b",top):continue
+        # Years in reading order give the column order. They can share a line or take one each.
+        found=[]
+        for i,t in enumerate(lines[title+1:title+12],title+1):
+            here=[year_end(m[0]) for m in re.finditer(DAY+"|"+FY,t,re.I)]
+            if here and not found:header=i
+            found+=[y for y in here if y]
+            if len(found)>1:break
+        if not found or len(found)>2 or len(set(found))!=len(found) or int(year[:4])+1 not in found:continue
+        ws=wb.create_sheet(f"Page {page['pageNumber']}")
+        numbers[ws.title]=page["pageNumber"]
+        scaled[ws.title]=detect_sheet_unit(top)[0]
+        if page["method"]=="tesseract_ocr":scans.add(ws.title)
+        previous=""
+        for i,t in enumerate(lines):
+            if i==header:
+                ws.append(["Particulars",*[f"31.03.{y}" for y in found]])
+                continue
+            words=t.replace("₹"," ").split()
+            n=len(words)
+            while n and AMOUNT.fullmatch(words[n-1]):n-=1
+            name,values=" ".join(words[:n]),words[n:]
+            if i>header and name and len(values)==len(found)+1 and NOTE.fullmatch(values[0]):values=values[1:]
+            elif i>header and values and NOTE.fullmatch(values[0]) and not re.search(r"basic|diluted",name,re.I):
+                values=[]  # A note number beside a single amount does not say which year the amount is for.
+            values=["" if re.fullmatch(r"[-–—]|nil",v,re.I) else v for v in values]
+            if i<header or not name or len(values)!=len(found) or any(v and parse_indian_number(v) is None for v in values):
+                ws.append([t or None])
+                previous=t if i>header else ""
+                continue
+            # A caption can wrap onto this line, or end in a note number the scan misread.
+            name=next((n for n in (name,previous+" "+name,re.sub(r"\s\S{1,3}$","",name)) if caption(n)),name)
+            ws.append([name,*values])
+            previous=""
+    if not wb.sheetnames:return []
+    rows=comparative(wb,wb,year) or []
+    for r in rows:
+        sheet=r["location"].split("!")[0]
+        r["page"]=numbers[sheet]
+        r["location"]=r["refs"]=re.sub(r"(Page \d+)![A-Z]+(\d+)",r"\1, line \2",r["location"])
+        if sheet in scans:r["origin"]="scan"
+        if scaled[sheet]!="inr" and r["unit"]=="inr":
+            r["warning"]=f"Printed in {scaled[sheet]}. Confirm the amount in full rupees."
     return rows

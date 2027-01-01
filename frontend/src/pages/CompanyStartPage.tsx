@@ -18,6 +18,7 @@ interface CompanyStartPageProps {
   token: string | null;
   onContinue: (companyId: string, financialYear: string, created?: CompanyRecord) => void;
   onCompanyRemoved?: (companyId: string) => void;
+  canRemove?: boolean;
 }
 
 const SUGGESTED_YEARS = ["2025-26", "2024-25", "2026-27", "2023-24"];
@@ -41,6 +42,7 @@ export function CompanyStartPage({
   token,
   onContinue,
   onCompanyRemoved,
+  canRemove = true,
 }: CompanyStartPageProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -213,7 +215,7 @@ export function CompanyStartPage({
                   )}
                 </select>
               </label>
-              {companyId && token && !confirmRemove && (
+              {canRemove && companyId && token && !confirmRemove && (
                 <button type="button" className="quiet" onClick={() => setConfirmRemove(true)}>
                   <Trash2 size={15} /> Remove
                 </button>
@@ -222,8 +224,8 @@ export function CompanyStartPage({
             {confirmRemove && companyId && (
               <div className="note" data-tone="bad">
                 <p>
-                  Remove <strong>{companies.find((c) => c.id === companyId)?.name ?? "this company"}</strong> from
-                  your list? Its audit history is kept.
+                  Remove <strong>{companies.find((c) => c.id === companyId)?.name ?? "this company"}</strong> for
+                  everyone? Its records are kept, and adding the same CIN again brings it back.
                 </p>
                 <button type="button" className="quiet small" onClick={() => setConfirmRemove(false)}>Cancel</button>
                 <button

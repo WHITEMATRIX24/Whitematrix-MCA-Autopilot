@@ -1,4 +1,5 @@
 import { annualLabels, isFinancialYear, type FormMappingDefinition } from "@mca-autopilot/schemas";
+import { INVENTORY_ID_TO_KEY } from "../services/aocCoverage.js";
 import type { DocumentExtractionOutput } from "./documentExtractor.js";
 
 const choices: Record<string,string[]> = {
@@ -78,4 +79,17 @@ export function forFiling(output:DocumentExtractionOutput, mapping:FormMappingDe
     return {...c,extractedValue:value,section:field.section,fieldLabel:field.fieldLabel};
   });
   return {...output,candidates};
+}
+
+/** AOC-4 values the text rules found that the short review form has no field for, such as authorised capital. */
+export function otherFormValues(output:DocumentExtractionOutput, mapping:FormMappingDefinition, year:string) {
+  const mapped = new Set(mapping.fields.map(f=>f.fieldKey));
+  return output.candidates.flatMap(c=>{
+    const id = Object.keys(INVENTORY_ID_TO_KEY).find(k=>INVENTORY_ID_TO_KEY[Number(k)]===c.fieldKey);
+    // Values with evidence came from the Python reader, which already lists them.
+    if (!id || c.evidence || mapped.has(c.fieldKey)) return [];
+    const amount = c.extractedValue.replace(/^(?:INR|Rs\.?|₹)\s*/i,"");
+    return [{ field:c.fieldKey, label:c.fieldLabel, raw:c.extractedValue, page:c.sourcePage, location:"Page "+c.sourcePage,
+      value:/^[\d,]+(?:\.\d+)?$/.test(amount) ? amount.replace(/,/g,"") : c.extractedValue, inventoryId:Number(id), period:year }];
+  });
 }

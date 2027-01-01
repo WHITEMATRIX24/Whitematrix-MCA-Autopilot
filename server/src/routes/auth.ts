@@ -1,11 +1,10 @@
 import { Router } from "express";
-import type { UserRole } from "@mca-autopilot/schemas";
 import { loadConfig } from "../config/env.js";
 import { signJwt, requireAuth } from "../middleware/auth.js";
 import { prisma } from "../db/prisma.js";
+import { DEACTIVATED } from "../services/accounts.js";
 import { hashPassword, verifyPassword } from "../services/passwordService.js";
 
-const ALLOWED_POC_ROLES: UserRole[] = ["admin", "ca_partner", "ca_associate", "reviewer"];
 const WINDOW_MS = 15 * 60 * 1000;
 const attempts = new Map<string, { count: number; until: number }>();
 function allowAttempt(key: string, limit: number) {
@@ -41,15 +40,16 @@ export function createAuthRouter(): Router {
       await prisma.user.upsert({where:{email},update:{},create:{email,fullName,hashedPassword,role:"ca_associate",isActive:false}});
       res.setHeader("Cache-Control","no-store");
       res.status(202).json({message:"If eligible, your account request will be reviewed by your firm administrator."});
-    } catch { res.status(503).json({error:"Registration service unavailable."}); }
+    } catch (err) { console.error("Registration failed.", err); res.status(503).json({error:"Registration service unavailable."}); }
   });
   router.get("/auth/pending-users", requireAuth, async (req,res) => {
     try {
       const actor = await prisma.user.findUnique({where:{id:req.user!.sub}});
       if (!actor?.isActive || actor.role !== "admin" || actor.email !== req.user!.email || req.user!.role !== "admin") {res.status(403).json({error:"Administrator access required."});return;}
       res.setHeader("Cache-Control","no-store");
-      res.json({users:await prisma.user.findMany({where:{isActive:false,role:"ca_associate"},select:{id:true,email:true,fullName:true,createdAt:true},orderBy:{createdAt:"desc"},take:100})});
-    } catch {res.status(503).json({error:"Unable to load accounts."});}
+      const left = await prisma.auditLog.findMany({where:{action:DEACTIVATED},select:{resourceId:true},distinct:["resourceId"]});
+      res.json({users:await prisma.user.findMany({where:{isActive:false,role:"ca_associate",id:{notIn:left.flatMap(l=>l.resourceId??[])}},select:{id:true,email:true,fullName:true,createdAt:true},orderBy:{createdAt:"desc"},take:100})});
+    } catch (err) {console.error("Loading accounts failed.", err);res.status(503).json({error:"Unable to load accounts."});}
   });
   router.post("/auth/pending-users/:id/approve", requireAuth, async (req,res) => {
     try {
@@ -63,7 +63,7 @@ export function createAuthRouter(): Router {
       });
       if(!result){res.status(404).json({error:"No eligible pending account."});return;}
       res.json({approved:true});
-    } catch {res.status(503).json({error:"Unable to approve account."});}
+    } catch (err) {console.error("Approving an account failed.", err);res.status(503).json({error:"Unable to approve account."});}
   });
   router.post("/auth/login", async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
@@ -80,23 +80,17 @@ export function createAuthRouter(): Router {
       if (!user || !user.isActive || !verified) {
         res.status(401).json({ error: "Invalid email or password." }); return;
       }
+      // Only failures count towards the limits.
+      attempts.delete("email:" + email);
+      const fromHere = attempts.get("ip:" + (req.ip || "unknown"));
+      if (fromHere) fromHere.count--;
       const accessToken = signJwt({ sub: user.id, email: user.email, role: user.role });
       res.setHeader("Cache-Control", "no-store");
       res.json({ accessToken, tokenType: "Bearer", role: user.role, expiresInSeconds: loadConfig().jwtExpiresInSeconds });
-    } catch {
+    } catch (err) {
+      console.error("Sign-in failed.", err);
       res.status(503).json({ error: "Sign-in service unavailable. Try again later." });
     }
-  });
-  router.post("/auth/poc-token", (req, res) => {
-    const config = loadConfig();
-    if (config.nodeEnv !== "test" || process.env.REQUIRE_REAL_AUTH === "true") {
-      res.status(403).json({ error: "POC token endpoint is disabled when real authentication is required." }); return;
-    }
-    const requestedRole = (req.body?.role ?? "ca_associate") as UserRole;
-    const role: UserRole = ALLOWED_POC_ROLES.includes(requestedRole) ? requestedRole : "ca_associate";
-    const email = String(req.body?.email ?? "poc-ca@placeholder.example");
-    const accessToken = signJwt({ sub: "00000000-0000-4000-8000-000000000001", email, role });
-    res.json({ accessToken, tokenType: "Bearer", role, expiresInSeconds: config.jwtExpiresInSeconds });
   });
   return router;
 }

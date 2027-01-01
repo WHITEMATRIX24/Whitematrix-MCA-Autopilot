@@ -16,22 +16,18 @@ export interface ServerConfig {
   jwtExpiresInSeconds: number;
   corsOrigins: string[];
   allowMockScanner: boolean;
-  useSyntheticPocData: boolean;
+  trustProxy: boolean;
 }
 
 export function loadConfig(): ServerConfig {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   const allowMockScanner = process.env.ALLOW_MOCK_SCANNER === "true";
-  const useSyntheticPocData = process.env.USE_SYNTHETIC_POC_DATA === "true";
 
   if (nodeEnv !== "test" && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || /change.me|dev.only/i.test(process.env.JWT_SECRET))) {
     throw new Error("Production requires a strong JWT_SECRET, at least 32 characters.");
   }
   if (nodeEnv === "production" && allowMockScanner) {
     throw new Error("ALLOW_MOCK_SCANNER cannot be enabled in production.");
-  }
-  if (nodeEnv !== "test" && useSyntheticPocData) {
-    throw new Error("USE_SYNTHETIC_POC_DATA cannot be enabled in production.");
   }
 
   return {
@@ -46,6 +42,6 @@ export function loadConfig(): ServerConfig {
       .map((s) => s.trim())
       .filter(Boolean),
     allowMockScanner,
-    useSyntheticPocData,
+    trustProxy: process.env.TRUST_PROXY === "true",
   };
 }

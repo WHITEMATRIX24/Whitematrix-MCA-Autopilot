@@ -327,7 +327,7 @@ function handle(list: Company[], method: string, url: URL, body: Record<string, 
       const sent = f.checks.find((x) => x.trigger === "employee_approval");
       const back = f.checks.find((x) => x.trigger === "ca_returned");
       return {
-        filingId: f.id, status: f.changed ? "extraction_review" : f.status, latestRevision: f.revision,
+        filingId: f.id, status: f.changed ? "extraction_review" : f.status, hasApprover: true, latestRevision: f.revision,
         latestEmployeeApproval: sent ? { id: sent.id, revision: sent.revision, actorId: sent.actor, createdAt: sent.createdAt } : null,
         latestReturn: back ? { id: back.id, revision: back.revision, createdAt: back.createdAt, snapshot: { remarks: back.remarks, returnedByEmail: back.actor, returnedAt: back.createdAt } } : null,
       };
@@ -385,7 +385,7 @@ function queueItem(c: Company, f: Filing) {
   const last = (trigger: Check["trigger"]) => f.checks.find((x) => x.trigger === trigger);
   return {
     filingId: f.id, companyId: c.id, companyName: c.name, companyCin: c.cin, financialYear: f.year, status: f.status, datasetRevision: f.revision,
-    datasetHash: null, employeeEmail: last("employee_approval")?.actor ?? null, employeeApprovedAt: last("employee_approval")?.createdAt ?? null,
+    employeeEmail: last("employee_approval")?.actor ?? null, employeeApprovedAt: last("employee_approval")?.createdAt ?? null,
     caApprovedAt: last("ca_final_approval")?.createdAt ?? null, lastReturnRemarks: last("ca_returned")?.remarks ?? null, blockers: blockers(c, f),
     approvals: f.checks.filter((x) => x.trigger === "ca_final_approval")
       .map((x) => ({ revision: x.revision, approvedAt: x.createdAt, approvedBy: x.actor, invalidatedAt: x.invalidatedAt })),
@@ -399,7 +399,7 @@ function document(c: Company, d: Doc) {
   return {
     id: d.id, companyId: c.id, filename: d.filename, fileType: d.filename.split(".").pop()?.toLowerCase().replace("jpeg", "jpg") ?? "pdf",
     docType: d.docType, detectedLabels: [d.docType], detectedFormat: d.formats || undefined, fileSizeBytes: d.size, pageCount: pages.length,
-    scanStatus: "clean", processingStatus: "awaiting_review", uploadedAt: d.uploadedAt, ocrMetadata: { pages },
+    scanStatus: "clean", processingStatus: "awaiting_review", uploadedAt: d.uploadedAt, uploadedBy: { fullName: EMPLOYEE }, ocrMetadata: { pages },
   };
 }
 
@@ -466,9 +466,8 @@ function filingRequest(list: Company[], id: string, action: string, key: string,
     const current = Object.fromEntries(Object.entries(values(c, f)).filter(([, v]) => v).map(([n, v]) => [FORM_KEYS[Number(n)] ?? label(Number(n)), v]));
     const decided = Object.keys(f.decisions).map((n) => FORM_KEYS[Number(n)]);
     return {
-      approvals: [],
       current: {
-        revision: f.revision, trigger: "extraction", createdAt: "", automated: validate(c, f).issues.map((i) => i.reason),
+        revision: f.revision, trigger: "extraction", automated: validate(c, f).issues.map((i) => i.reason),
         pending: Object.keys(current).filter((k) => !decided.includes(k)), snapshot: { year: f.year, values: current, reused: {} },
       },
     };

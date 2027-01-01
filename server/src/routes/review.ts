@@ -5,6 +5,7 @@ import { Router } from "express";
 import { getFormMapping, isFinancialYear, validateFormPayload } from "@mca-autopilot/schemas";
 import { prisma } from "../db/prisma.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
+import { refused, serverError } from "../middleware/errors.js";
 import { recordAuditEvent } from "../services/auditService.js";
 
 export function createReviewRouter(): Router {
@@ -65,9 +66,7 @@ export function createReviewRouter(): Router {
           candidates: filing.extractionCandidates,
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to load extraction review.",
-        });
+        serverError(res, err, "Failed to load extraction review.");
       }
     },
   );
@@ -208,9 +207,7 @@ export function createReviewRouter(): Router {
 
         res.json({ field: updated });
       } catch (err) {
-        res.status(400).json({
-          error: err instanceof Error ? err.message : "Failed to review field.",
-        });
+        refused(res, err, "Failed to review field.");
       }
     },
   );
@@ -328,9 +325,7 @@ export function createReviewRouter(): Router {
 
         res.json({ fact: promoted });
       } catch (err) {
-        res.status(400).json({
-          error: err instanceof Error ? err.message : "Failed to promote fact.",
-        });
+        refused(res, err, "Failed to promote fact.");
       }
     },
   );
@@ -353,9 +348,7 @@ export function createReviewRouter(): Router {
         });
         res.json({ facts: rows });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to list company facts.",
-        });
+        serverError(res, err, "Failed to list company facts.");
       }
     },
   );

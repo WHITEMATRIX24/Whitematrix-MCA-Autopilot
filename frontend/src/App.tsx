@@ -1,21 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { SAMPLE_TOKEN } from "./api/client.js";
+import { fetchOfficeToken, requestAccount, SAMPLE_TOKEN, SESSION_ENDED } from "./api/client.js";
 import { CaWorkspace } from "./pages/CaWorkspace.js";
 import { EmployeeWorkspace } from "./pages/EmployeeWorkspace.js";
-import { LoginPage, type LoginPayload } from "./pages/LoginPage.js";
-import { EMPLOYEE_SCREENS, LANDING, resolveRoute, type Session } from "./routes.js";
+import { LoginPage, type CreateAccountPayload, type LoginPayload } from "./pages/LoginPage.js";
+import { EMPLOYEE_SCREENS, LANDING, resolveRoute, WORKSPACE_ROLES, type Session } from "./routes.js";
 
 const SESSION = "mca-session";
 const pilot = import.meta.env.VITE_PILOT === "true";
-const accessToken = pilot ? "local-pilot" : SAMPLE_TOKEN;
+/** The fixed token of a session with no account: the local pilot, or sample data under `npm run dev:sample`. */
+const openToken = () => pilot ? "local-pilot" : import.meta.env.MODE === "sample" ? SAMPLE_TOKEN : null;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function savedSession(): Session | null {
   try {
-    const { workspace, name } = JSON.parse(sessionStorage.getItem(SESSION) ?? "{}");
-    return (workspace === "employee" || workspace === "ca") && typeof name === "string" ? { workspace, name, accessToken } : null;
+    const { workspace, name, role, ...saved } = JSON.parse(sessionStorage.getItem(SESSION) ?? "{}");
+    const accessToken = openToken() ?? saved.accessToken;
+    return (workspace === "employee" || workspace === "ca") && typeof name === "string" && typeof accessToken === "string"
+      ? { workspace, name, role, accessToken } : null;
   } catch { return null; }
+}
+
+async function officeSession(workspace: Session["workspace"], email: string, password: string) {
+  const { accessToken, role } = await fetchOfficeToken(email, password);
+  if (!WORKSPACE_ROLES[workspace].includes(role))
+    throw new Error(workspace === "ca" ? "This account can't open the CA side. Choose Employee." : "This account can't open the workspace. Ask your administrator.");
+  return { accessToken, role };
+}
+
+function requestAccess({ role, fullName, username, password }: CreateAccountPayload) {
+  if (role === "ca") throw new Error("Your administrator sets up CA accounts.");
+  return requestAccount(fullName, username, password);
 }
 
 function pageTitle(path: string) {
@@ -35,6 +50,7 @@ const layer = {
 export function App() {
   const [session, setSession] = useState<Session | null>(savedSession);
   const [requested, setRequested] = useState(window.location.pathname);
+  const [ended, setEnded] = useState(false);
   const signingIn = useRef(0);
   const [light, setLight] = useState(() => {
     try { return localStorage.getItem("mca-theme") !== "dark"; }
@@ -57,15 +73,17 @@ export function App() {
   useEffect(() => { if (path !== window.location.pathname) go(path, true); }, [path, requested]);
   useEffect(() => { if (session) document.title = pageTitle(path); }, [path, session]);
 
-  // shortcut: a local session with no credential check. Replace with the role-specific server login when the backend is connected.
-  async function signIn({ role, username }: LoginPayload) {
-    await pause(350);
+  async function signIn({ role: workspace, username: name, password }: LoginPayload) {
+    const next: Session = { workspace, name, accessToken: openToken() ?? "" };
+    if (next.accessToken) await pause(350);
+    else Object.assign(next, await officeSession(workspace, name, password));
     // Let the button show its tick before the workspace opens.
     signingIn.current = window.setTimeout(() => {
-      try { sessionStorage.setItem(SESSION, JSON.stringify({ workspace: role, name: username })); }
+      try { sessionStorage.setItem(SESSION, JSON.stringify(next)); }
       catch { /* Signed in until reload when storage is off. */ }
-      setSession({ workspace: role, name: username, accessToken });
-      go(LANDING[role], true);
+      setEnded(false);
+      setSession(next);
+      go(LANDING[workspace], true);
     }, 450);
   }
   function signOut() {
@@ -74,12 +92,19 @@ export function App() {
     setSession(null);
     go(`/${role}/login`);
   }
+  useEffect(() => {
+    if (!session?.accessToken || openToken()) return;
+    const end = () => { setEnded(true); signOut(); };
+    window.addEventListener(SESSION_ENDED, end);
+    return () => window.removeEventListener(SESSION_ENDED, end);
+  }, [session]);
   function toggleLight() {
     setLight(!light);
     try { localStorage.setItem("mca-theme", light ? "dark" : "light"); }
     catch { /* Session-only theme when browser storage is disabled. */ }
   }
 
+  const office = !openToken();
   const shared = { path, go, light, toggleLight, onSignOut: signOut };
   return <MotionConfig reducedMotion="user">
     <AnimatePresence initial={false}>
@@ -88,8 +113,10 @@ export function App() {
             defaultRole={path.startsWith("/ca/") ? "ca" : "employee"}
             onRoleChange={(role) => go(`/${role}/login`, true)}
             onLogin={signIn}
-            onCreateAccount={() => { throw new Error("Account requests open once the server is connected. Use any username to look around."); }}
-            notice={pilot ? "Local pilot. Any username and password will open it. Password recovery is a preview: no emails are sent and any 6-digit code works." : "Preview with sample data. Any username and password will open it, so don't use a real password. Password recovery is a preview too: no emails are sent and any 6-digit code works."}/>
+            usernameLabel={office ? "Work email" : "Username"}
+            onCreateAccount={office ? requestAccess : () => { throw new Error("Accounts are off here. Use any username to look around."); }}
+            onForgotPassword={office ? () => { throw new Error("Ask your administrator to reset your password."); } : undefined}
+            notice={office ? ended ? "Your session ended. Sign in again." : undefined : pilot ? "Local pilot. Any username and password will open it. Password recovery is a preview: no emails are sent and any 6-digit code works." : "Preview with sample data. Any username and password will open it, so don't use a real password. Password recovery is a preview too: no emails are sent and any 6-digit code works."}/>
           : session.workspace === "ca" ? <CaWorkspace session={session} {...shared}/>
           : <EmployeeWorkspace session={session} {...shared}/>}
       </motion.div>

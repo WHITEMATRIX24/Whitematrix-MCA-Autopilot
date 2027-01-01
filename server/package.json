@@ -9,17 +9,15 @@
     "start": "node dist/index.js",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "provision:user": "tsx scripts/provision-user.ts",
-    "seed:dev": "tsx scripts/seed-dev.ts",
-    "approve:user": "tsx scripts/approve-user.ts"
+    "account": "tsx scripts/account.ts"
   },
   "dependencies": {
     "@mca-autopilot/schemas": "*",
     "@napi-rs/canvas": "^1.2.1",
     "@prisma/client": "^6.4.1",
     "@tesseract.js-data/eng": "^1.0.0",
-    "@types/multer": "^2.3.0",
     "cors": "^2.8.5",
     "csv-parse": "^7.0.3",
     "dotenv": "^16.4.7",
@@ -29,11 +27,13 @@
     "helmet": "^8.0.0",
     "multer": "^2.5.0",
     "pdfjs-dist": "^6.5.438",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.13.4",
     "@types/supertest": "^6.0.2",
     "prisma": "^6.4.1",

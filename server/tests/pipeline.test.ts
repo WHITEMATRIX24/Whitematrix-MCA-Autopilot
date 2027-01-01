@@ -8,7 +8,7 @@ import {
   runMalwareScanCheck,
 } from "../src/services/storageService.js";
 import { OcrProcessingError, extractDigitalPdfPages } from "../src/pipeline/ocrService.js";
-import { extractDir12Candidates } from "../src/pipeline/dir12Extractor.js";
+import { extractDocumentCandidates } from "../src/pipeline/documentExtractor.js";
 
 function buildMinimalPdf(lines: string[]): Buffer {
   const ops = lines
@@ -77,7 +77,7 @@ describe("Storage, Magic Bytes, Digital PDF & DIR-12 Extractor", () => {
     expect(ocr.pageCount).toBe(1);
     expect(ocr.pages[0]?.text).toContain("U72900MH2020PTC000001");
 
-    const extracted = extractDir12Candidates(ocr.pages);
+    const extracted = extractDocumentCandidates(ocr.pages);
     expect(extracted.docType).toBe("board_resolution");
     expect(extracted.candidates.find((c) => c.fieldKey === "cin")?.extractedValue).toBe(
       "U72900MH2020PTC000001",

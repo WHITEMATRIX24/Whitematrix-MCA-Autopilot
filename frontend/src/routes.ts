@@ -5,7 +5,15 @@ export interface Session {
   workspace: Workspace;
   name: string;
   accessToken: string;
+  /** The server account's role. Sample and pilot sessions have none. */
+  role?: string;
 }
+
+/** CAs also open the employee side, where company access and profile checks live. The server enforces every action. */
+export const WORKSPACE_ROLES: Record<Workspace, readonly string[]> = {
+  employee: ["ca_associate", "ca_partner", "admin"],
+  ca: ["ca_partner", "admin"],
+};
 
 export const LANDING: Record<Workspace, string> = {
   employee: "/employee/dashboard",

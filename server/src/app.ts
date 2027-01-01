@@ -5,33 +5,24 @@ import express from "express";
 import helmet from "helmet";
 import { loadConfig } from "./config/env.js";
 import { createAuthRouter } from "./routes/auth.js";
-import { createAutofillRouter } from "./routes/autofill.js";
 import { createCompaniesRouter } from "./routes/companies.js";
 import { createCoverageRouter } from "./routes/coverage.js";
 import { createCaApprovalRouter } from "./routes/caApproval.js";
 import { createDocumentsRouter } from "./routes/documents.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createReviewRouter } from "./routes/review.js";
-import {
-  PrismaAutofillDataProvider,
-  SyntheticPocDataProvider,
-  type AutofillDataProvider,
-} from "./services/pocDataService.js";
+import { errorHandler } from "./middleware/errors.js";
 
 export interface AppDependencies {
   dbHealthCheck?: () => Promise<{ ok: boolean; detail: string }>;
-  autofillProvider?: AutofillDataProvider;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const config = loadConfig();
   const app = express();
 
-  const autofillProvider =
-    deps.autofillProvider ??
-    (config.useSyntheticPocData
-      ? new SyntheticPocDataProvider()
-      : new PrismaAutofillDataProvider());
+  // Behind a reverse proxy the sign-in limit must count each visitor, not the proxy.
+  if (config.trustProxy) app.set("trust proxy", 1);
 
   const isProd = config.nodeEnv === "production";
   app.use(
@@ -68,7 +59,6 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.use(config.apiV1Prefix, createHealthRouter(deps.dbHealthCheck));
   app.use(config.apiV1Prefix, createAuthRouter());
-  app.use(config.apiV1Prefix, createAutofillRouter(autofillProvider));
   app.use(config.apiV1Prefix, createCompaniesRouter());
   app.use(config.apiV1Prefix, masterRouter());
   app.use(config.apiV1Prefix, checksRouter());
@@ -76,6 +66,8 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(config.apiV1Prefix, createReviewRouter());
   app.use(config.apiV1Prefix, createCoverageRouter());
   app.use(config.apiV1Prefix, createCaApprovalRouter());
+  app.use(config.apiV1Prefix, (_req, res) => { res.status(404).json({ error: "Not found." }); });
+  app.use(errorHandler);
 
   return app;
 }

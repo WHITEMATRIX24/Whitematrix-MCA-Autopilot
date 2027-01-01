@@ -26,7 +26,8 @@ export type DocumentProcessingStatus =
   | "uploaded"
   | "scanning"
   | "queued"
-  | "extracting"
+  | "processing"
+  | "ocr_completed"
   | "awaiting_review"
   | "verified"
   | "failed";

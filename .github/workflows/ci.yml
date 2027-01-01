@@ -11,7 +11,6 @@ jobs:
     env:
       NODE_ENV: test
       ALLOW_MOCK_SCANNER: "false"
-      USE_SYNTHETIC_POC_DATA: "false"
       DATABASE_URL: "postgresql://placeholder:placeholder@127.0.0.1:5432/unused_test_db?schema=public"
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +18,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm ci
+      - run: python -m venv backend/.venv && backend/.venv/bin/python -m pip install -r backend/requirements-extraction.txt
       - run: npm run db:generate
       - run: npm run build
       - run: npm run test:all
+      # The server suite again, on a temporary database, including the approval flow.
+      - run: PATH="$(ls -d /usr/lib/postgresql/*/bin | tail -1):$PATH" sh server/scripts/test-isolated.sh

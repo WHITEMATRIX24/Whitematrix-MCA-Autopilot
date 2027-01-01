@@ -3,7 +3,6 @@ import {
   getFormMapping,
   isConfidenceUncertain,
   listFormProfiles,
-  listSupportedForms,
   normalizeFormPayload,
   validateFormPayload,
 } from "../src/index.js";
@@ -21,8 +20,6 @@ describe("@mca-autopilot/schemas — Multi-Form Registry & DIR-12 Pilot", () => 
   };
 
   it("registers DIR-12 as pilot and AOC-4, MGT-7, MGT-7A as manual-assistance profiles", () => {
-    expect(listSupportedForms()).toEqual(["DIR-12", "AOC-4", "MGT-7", "MGT-7A"]);
-
     const profiles = listFormProfiles();
     expect(profiles.find((p) => p.formType === "DIR-12")?.status).toBe("pilot");
     expect(profiles.find((p) => p.formType === "AOC-4")?.status).toBe("manual_assisted");
@@ -112,7 +109,7 @@ it.each(["MGT-7","MGT-7A"])("checks %s meeting evidence and inconsistent answers
   expect(getFormMapping(form).fields.some(f=>f.fieldKey==="committeeMeetingDates")).toBe(form==="MGT-7");
 });
 
-import { attachmentStatus, formCatalog } from "../src/index.js";
+import { attachmentStatus } from "../src/index.js";
 it("applies the AOC-4 checklist only from explicit reviewed answers",()=>{
   const rules=getFormMapping("AOC-4").requiredDocuments.filter(d=>d.when);
   expect(rules).toHaveLength(5);
@@ -123,10 +120,7 @@ it("applies the AOC-4 checklist only from explicit reviewed answers",()=>{
     expect(attachmentStatus(doc,{[field]:equals==="Yes"?"No":"Yes"})).toBe("Condition not met");
   }
 });
-it("publishes separate sourced directory entries and mandatory annual return photos",()=>{
-  expect(new Set(formCatalog.map(f=>f.formType)).size).toBe(formCatalog.length);
-  expect(formCatalog.filter(f=>f.entity==="llp")).toHaveLength(22);
-  for(const entry of formCatalog) expect(new URL(entry.source).hostname).toBe("www.mca.gov.in");
+it("requires an office photo with annual returns",()=>{
   for(const form of ["MGT-7","MGT-7A"]) expect(getFormMapping(form).requiredDocuments)
     .toContainEqual(expect.objectContaining({docType:"office_photo",requirementLevel:"mandatory"}));
 });

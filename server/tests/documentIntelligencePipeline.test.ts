@@ -116,8 +116,8 @@ describe("Intelligent Document Understanding & Cross-Document Pipeline", () => {
         { inventoryId: 356, fieldKey: "inventory356", value: "8.74", sourceLocation: "PL!E30", method: "statement-v1" },
         { inventoryId: 356, fieldKey: "inventory356", value: "9", sourceLocation: "AOC p12", method: "pdf_text" },
         // 8. Auditor FRN conflict
-        { inventoryId: 47, fieldKey: "membershipNumber", value: "123456", sourceLocation: "BS!D51", method: "statement-v1" },
-        { inventoryId: 47, fieldKey: "membershipNumber", value: "12345", sourceLocation: "Docx P414", method: "word-v1" },
+        { inventoryId: 58, fieldKey: "membershipNumber", value: "123456", sourceLocation: "BS!D51", method: "statement-v1" },
+        { inventoryId: 58, fieldKey: "membershipNumber", value: "12345", sourceLocation: "Docx P414", method: "word-v1" },
         // 9. Conflicting amounts
         { inventoryId: 342, fieldKey: "otherExpenses", value: "400000", sourceLocation: "PL!C9", method: "statement-v1" },
         { inventoryId: 342, fieldKey: "otherExpenses", value: "420000", sourceLocation: "Note!C9", method: "statement-v1" },

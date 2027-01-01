@@ -1,7 +1,7 @@
 import { check } from "./checks.js";
 import { enrich } from "../pipeline/python.js";
 import { createHash } from "node:crypto";
-import { forFiling } from "../pipeline/annualExtraction.js";
+import { forFiling, otherFormValues } from "../pipeline/annualExtraction.js";
 import {
   getFormMapping,
   isConfidenceUncertain,
@@ -169,7 +169,7 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
     const isVerifiedSynthetic = syntheticSet.has(
       document.sha256Checksum.toLowerCase(),
     );
-    const summary =
+    const enriched =
       formType === "AOC-4" && fileType !== "csv"
         ? await enrich(
             raw,
@@ -183,6 +183,9 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
             },
           )
         : null;
+    const summary = formType === "AOC-4"
+      ? { ...enriched, supplemental: [...(enriched?.supplemental ?? []), ...otherFormValues(raw, mapping, target.financialYear!)] }
+      : enriched;
     if (
       raw.candidates.some(
         (c) =>
@@ -513,8 +516,10 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
       { timeout: 30000 },
     );
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Document processing failed";
+    console.error("Document job failed:", job.id, err);
+    // Shown to the user, so never a database or disk message.
+    const message = err instanceof Error && err.constructor === Error && !("code" in err)
+      ? err.message : "Document processing failed. Try again.";
     await prisma.document.update({
       where: { id: document.id },
       data: { processingStatus: "failed" },
@@ -536,8 +541,30 @@ export async function runDocumentPipelineJob(jobId: string): Promise<void> {
   }
 }
 
+// One file at a time: each virus scan loads about 1 GB of definitions.
+let queue = Promise.resolve();
 export function enqueueDocumentPipelineJob(jobId: string): void {
-  setImmediate(() => {
-    void runDocumentPipelineJob(jobId);
+  queue = queue
+    .then(() => runDocumentPipelineJob(jobId))
+    .catch((err) => console.error("Document job failed:", jobId, err));
+}
+
+/** Call once at startup. Jobs live in this process, so a stop leaves them queued or running. */
+export async function resumeInterruptedJobs(where: Prisma.ProcessingJobWhereInput = {}): Promise<void> {
+  const jobs = await prisma.processingJob.findMany({
+    where: { ...where, documentId: { not: null }, status: { in: ["queued", "running"] } },
+    orderBy: { createdAt: "asc" },
   });
+  for (const job of jobs) {
+    if (job.attemptCount < job.maxAttempts) {
+      enqueueDocumentPipelineJob(job.id);
+      continue;
+    }
+    // A file that stops the server every time must not be retried forever.
+    await prisma.processingJob.update({
+      where: { id: job.id },
+      data: { status: "failed", errorMessage: "Processing stopped three times. Check the file.", completedAt: new Date() },
+    });
+    await prisma.document.update({ where: { id: job.documentId! }, data: { processingStatus: "failed" } });
+  }
 }

@@ -16,9 +16,10 @@ describe("Company Management API Validation & RBAC", () => {
     role: "reviewer",
   });
 
-  it("rejects unauthenticated company creation", async () => {
+  it("rejects unauthenticated company lists and creation", async () => {
     const res = await request(app).post("/api/v1/companies").send({});
     expect(res.status).toBe(401);
+    await request(app).get("/api/v1/companies").expect(401);
   });
 
   it("rejects reviewer role from creating or archiving companies", async () => {

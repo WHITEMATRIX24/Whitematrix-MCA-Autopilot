@@ -3,8 +3,8 @@ import { isFinancialYear } from "@mca-autopilot/schemas";
 import { prisma } from "../db/prisma.js";
 import { companyAccess } from "../middleware/access.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
+import { serverError } from "../middleware/errors.js";
 import { buildAocCoverageReport, INVENTORY_ID_TO_KEY } from "../services/aocCoverage.js";
-import { buildFieldMappingSnapshot } from "../services/aocMappingEngine.js";
 import {
   buildImmutableSnapshot,
   hasUnacknowledgedWarnings,
@@ -12,7 +12,8 @@ import {
   loadSupplementalCandidates,
 } from "../services/approvalWorkflow.js";
 import { runCrossDocumentIntelligence } from "../services/crossDocumentIntelligence.js";
-import { runValidationEngine } from "../services/validationEngine.js";
+import { loadFilingContext } from "../services/filingContext.js";
+import { financialYearRow } from "../services/financialYear.js";
 
 export function createCoverageRouter(): Router {
   const router = Router();
@@ -168,9 +169,7 @@ export function createCoverageRouter(): Router {
 
         res.json(report);
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to compute AOC-4 coverage.",
-        });
+        serverError(res, err, "Failed to compute AOC-4 coverage.");
       }
     },
   );
@@ -190,147 +189,23 @@ export function createCoverageRouter(): Router {
           });
           return;
         }
-        const ctx = await loadScopedValidationContext(companyId, financialYear);
+        const ctx = await loadFilingContext(companyId, financialYear);
         if (!ctx) {
           res.status(404).json({ error: `Company ${companyId} not found.` });
           return;
         }
-        const snapshot = buildFieldMappingSnapshot({
-          financialYear,
-          hasCompletedExtraction: ctx.candidates.length > 0,
-          candidates: ctx.candidates,
-          values: ctx.values,
-        });
         const crossDocumentReport = runCrossDocumentIntelligence({
           companyCin: ctx.company.cin,
           financialYear,
           candidates: ctx.candidates,
           values: ctx.values,
         });
-        res.json({ ...snapshot, crossDocumentReport });
+        res.json({ ...ctx.mapping, crossDocumentReport });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to build AOC-4 mapping snapshot.",
-        });
+        serverError(res, err, "Failed to build AOC-4 mapping snapshot.");
       }
     },
   );
-
-  async function loadScopedValidationContext(companyId: string, financialYear: string) {
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { id: true, name: true, cin: true },
-    });
-    if (!company) return null;
-
-    const documents = await prisma.document.findMany({
-      where: {
-        companyId,
-        archivedAt: null,
-        OR: [
-          { yearLabel: financialYear },
-          { ocrMetadata: { path: ["financialYear"], equals: financialYear } },
-          {
-            filingLinks: {
-              some: {
-                filing: { companyId, formType: "AOC-4", financialYear, archivedAt: null },
-              },
-            },
-          },
-        ],
-      },
-      select: {
-        id: true,
-        filename: true,
-        fileType: true,
-        processingStatus: true,
-        scanStatus: true,
-        docType: true,
-        sha256Checksum: true,
-      },
-    });
-    const filing = await prisma.filing.findFirst({
-      where: { companyId, formType: "AOC-4", financialYear, archivedAt: null },
-      orderBy: { createdAt: "desc" },
-      include: {
-        fields: {
-          orderBy: { reviewedAt: "asc" },
-          select: {
-            id: true,
-            fieldKey: true,
-            verifiedValue: true,
-            reviewStatus: true,
-            validationStatus: true,
-            reviewedById: true,
-            reviewedAt: true,
-          },
-        },
-        extractionCandidates: {
-          where: { OR: [{ documentId: null }, { document: { archivedAt: null } }] },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    });
-    const keyToId = new Map(
-      Object.entries(INVENTORY_ID_TO_KEY).map(([id, key]) => [key, Number(id)]),
-    );
-    const verifiedOverrides = new Map(
-      (filing?.fields ?? [])
-        .filter((f) => f.verifiedValue !== null && ["approved", "edited"].includes(f.reviewStatus))
-        .map((f) => [f.fieldKey, f]),
-    );
-    const baseCandidates = (filing?.extractionCandidates ?? []).map((c) => {
-      const ref = (c.sourceReference ?? {}) as Record<string, unknown>;
-      const invId =
-        typeof ref.inventoryId === "number"
-          ? ref.inventoryId
-          : keyToId.get(c.fieldKey) ?? null;
-      return {
-        id: c.id,
-        inventoryId: invId,
-        fieldKey: c.fieldKey,
-        value: c.extractedValue,
-        rawValue: typeof ref.raw === "string" ? ref.raw : null,
-        sourceDocumentId: c.documentId,
-        sourceLocation:
-          typeof ref.location === "string" ? ref.location : `Page ${c.sourcePage ?? 1}`,
-        sourcePage: c.sourcePage,
-        method: typeof ref.method === "string" ? ref.method : "unknown",
-        financialPeriod: typeof ref.period === "string" ? ref.period : null,
-        // python-v1/statement-v1 values are already normalized to INR; never scale them again.
-        unit:
-          ref.method === "python-v1" || ref.method === "statement-v1"
-            ? "inr"
-            : typeof ref.unit === "string"
-              ? ref.unit
-              : null,
-        confidence: c.confidenceScore,
-        warning: typeof ref.warning === "string" ? ref.warning : null,
-        origin:
-          ref.origin === "ai_suggestion"
-            ? ("ai_suggestion" as const)
-            : /ocr/i.test(String(ref.method ?? ""))
-              ? ("ocr" as const)
-              : ("deterministic" as const),
-        reviewStatus:
-          c.candidateStatus === "rejected"
-            ? ("rejected" as const)
-            : ("pending" as const),
-      };
-    });
-    const suppCandidates = await loadSupplementalCandidates(
-      prisma,
-      companyId,
-      financialYear,
-      baseCandidates,
-    );
-    const candidates = [...baseCandidates, ...suppCandidates];
-    const values: Record<string, string> = {};
-    for (const [k, f] of verifiedOverrides.entries()) {
-      if (f.verifiedValue !== null) values[k] = f.verifiedValue;
-    }
-    return { company, documents, filing, candidates, values, verifiedOverrides };
-  }
 
   router.get(
     "/companies/:companyId/aoc-validation",
@@ -347,24 +222,14 @@ export function createCoverageRouter(): Router {
           });
           return;
         }
-        const ctx = await loadScopedValidationContext(companyId, financialYear);
+        const ctx = await loadFilingContext(companyId, financialYear);
         if (!ctx) {
           res.status(404).json({ error: `Company ${companyId} not found.` });
           return;
         }
-        const report = runValidationEngine({
-          companyId: ctx.company.id,
-          companyCin: ctx.company.cin,
-          financialYear,
-          candidates: ctx.candidates,
-          values: ctx.values,
-          documents: ctx.documents,
-        });
-        res.json(report);
+        res.json(ctx.validation);
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to run AOC-4 validation.",
-        });
+        serverError(res, err, "Failed to run AOC-4 validation.");
       }
     },
   );
@@ -387,8 +252,15 @@ export function createCoverageRouter(): Router {
           orderBy: { createdAt: "desc" },
           select: { id: true, status: true },
         });
+        // Somebody other than the person asking, because nobody can approve a filing they submitted.
+        const hasApprover = (await prisma.user.count({
+          where: {
+            isActive: true, id: { not: req.user!.sub },
+            OR: [{ role: "admin" }, { role: "ca_partner", access: { some: { companyId } } }],
+          },
+        })) > 0;
         if (!filing) {
-          res.json({ filingId: null, status: "not_started", latestEmployeeApproval: null });
+          res.json({ filingId: null, status: "not_started", hasApprover, latestEmployeeApproval: null });
           return;
         }
         const latest = await prisma.filingCheck.findFirst({
@@ -409,14 +281,13 @@ export function createCoverageRouter(): Router {
         res.json({
           filingId: filing.id,
           status: filing.status,
+          hasApprover,
           latestRevision: latestCheck?.revision ?? 0,
           latestEmployeeApproval: latest,
           latestReturn,
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to load approval status.",
-        });
+        serverError(res, err, "Failed to load approval status.");
       }
     },
   );
@@ -439,6 +310,15 @@ export function createCoverageRouter(): Router {
           res.status(400).json({ error: "financialYear and fieldKey are required." });
           return;
         }
+        const number = /^inventory(\d+)$/.exec(fieldKey)?.[1];
+        if (!/^[A-Za-z]\w{0,99}$/.test(fieldKey) || (number && !(Number(number) >= 1 && Number(number) <= 564))) {
+          res.status(400).json({ error: "This is not an AOC-4 field." });
+          return;
+        }
+        if (correctedValue.length > 5000) {
+          res.status(400).json({ error: "This value is too long. The limit is 5,000 characters." });
+          return;
+        }
 
         const updated = await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId}::uuid FOR UPDATE`;
@@ -447,6 +327,7 @@ export function createCoverageRouter(): Router {
             orderBy: { createdAt: "desc" },
           });
           if (!filing) {
+            await tx.financialYear.createMany({ skipDuplicates: true, data: financialYearRow(companyId, financialYear) });
             filing = await tx.filing.create({
               data: {
                 companyId,
@@ -508,9 +389,7 @@ export function createCoverageRouter(): Router {
 
         res.json({ field: updated });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to save field correction.",
-        });
+        serverError(res, err, "Failed to save field correction.");
       }
     },
   );
@@ -540,19 +419,12 @@ export function createCoverageRouter(): Router {
           return;
         }
 
-        const ctx = await loadScopedValidationContext(companyId, financialYear);
+        const ctx = await loadFilingContext(companyId, financialYear);
         if (!ctx || !ctx.filing) {
           res.status(404).json({ error: "No active AOC-4 filing found for this company and financial year." });
           return;
         }
-        const report = runValidationEngine({
-          companyId: ctx.company.id,
-          companyCin: ctx.company.cin,
-          financialYear,
-          candidates: ctx.candidates,
-          values: ctx.values,
-          documents: ctx.documents,
-        });
+        const { mapping, validation: report, masterVersions, corrections } = ctx;
         if (report.approvalBlocked) {
           res.status(409).json({
             error: "Cannot forward to CA while blocking errors, missing mandatory fields, conflicts, or required conditionals remain unresolved.",
@@ -568,25 +440,6 @@ export function createCoverageRouter(): Router {
           return;
         }
 
-        const mapping = buildFieldMappingSnapshot({
-          financialYear,
-          hasCompletedExtraction: ctx.candidates.length > 0,
-          candidates: ctx.candidates,
-          values: ctx.values,
-        });
-        const masterVersions = await prisma.masterVersion.findMany({
-          where: { companyId, status: "verified" },
-          select: { id: true, kind: true, recordKey: true, version: true, data: true },
-          orderBy: { recordKey: "asc" },
-        });
-        const corrections = [...ctx.verifiedOverrides.values()].map((f) => ({
-          fieldKey: f.fieldKey,
-          verifiedValue: f.verifiedValue,
-          reviewStatus: f.reviewStatus,
-          reviewedById: f.reviewedById,
-          reviewedAt: f.reviewedAt?.toISOString() ?? null,
-        }));
-
         const saved = await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId}::uuid FOR UPDATE`;
           const liveFiling = await tx.filing.findUniqueOrThrow({
@@ -595,6 +448,9 @@ export function createCoverageRouter(): Router {
           });
           if (liveFiling.status === "awaiting_ca_approval") {
             return { conflict: "Filing is already forwarded to CA (duplicate approval rejected)." };
+          }
+          if (liveFiling.status === "ready_for_filing") {
+            return { conflict: "The CA has already approved this filing. Edit it first if something must change." };
           }
           if (
             typeof expectedRevision === "number" &&
@@ -671,9 +527,7 @@ export function createCoverageRouter(): Router {
           validation: report,
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to complete employee batch approval.",
-        });
+        serverError(res, err, "Failed to complete employee batch approval.");
       }
     },
   );

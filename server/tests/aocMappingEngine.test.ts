@@ -19,7 +19,7 @@ describe("Phase 5 — Versioned 564-Field Mapping Engine & Cross-Document Reconc
       hasCompletedExtraction: true,
       candidates: [
         {
-          inventoryId: 47,
+          inventoryId: 58,
           fieldKey: "membershipNumber",
           value: "123456",
           sourceLocation: "BS!D51",
@@ -28,7 +28,7 @@ describe("Phase 5 — Versioned 564-Field Mapping Engine & Cross-Document Reconc
           confidence: 0.9,
         },
         {
-          inventoryId: 47,
+          inventoryId: 58,
           fieldKey: "membershipNumber",
           value: "12345",
           sourceLocation: "Paragraph 414",
@@ -38,11 +38,11 @@ describe("Phase 5 — Versioned 564-Field Mapping Engine & Cross-Document Reconc
         },
       ],
     });
-    const frn = snap.fields.find((f) => f.definition.id === 47)!;
-    expect(frn.status).toBe("conflicting_information");
-    expect(frn.hasConflict).toBe(true);
-    expect(frn.selectedValue).toBeNull();
-    expect(frn.candidates).toHaveLength(2);
+    const member = snap.fields.find((f) => f.definition.id === 58)!;
+    expect(member.status).toBe("conflicting_information");
+    expect(member.hasConflict).toBe(true);
+    expect(member.selectedValue).toBeNull();
+    expect(member.candidates).toHaveLength(2);
     expect(snap.conflictCount).toBe(1);
   });
 

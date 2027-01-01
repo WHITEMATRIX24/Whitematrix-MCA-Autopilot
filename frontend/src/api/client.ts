@@ -9,19 +9,36 @@ import type {
 export const API_BASE = (import.meta.env.VITE_API_BASE ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
 /** Marks the local sample session. Its requests are answered in the browser and never leave it. */
 export const SAMPLE_TOKEN = "sample-session";
+/** Sent on window when the server no longer accepts the session's token. */
+export const SESSION_ENDED = "mca-session-ended";
 
-export const request: typeof fetch = async (input, init) =>
-  new Headers(init?.headers).get("Authorization") === `Bearer ${SAMPLE_TOKEN}`
-    ? (await import("./sampleServer.js")).sampleRequest(String(input).slice(API_BASE.length), init)
-    : fetch(input, init);
+export const request: typeof fetch = async (input, init) => {
+  const authorization = new Headers(init?.headers).get("Authorization");
+  if (authorization === `Bearer ${SAMPLE_TOKEN}`)
+    return (await import("./sampleServer.js")).sampleRequest(String(input).slice(API_BASE.length), init);
+  const res = await fetch(input, init);
+  if (res.status === 401 && authorization) window.dispatchEvent(new Event(SESSION_ENDED));
+  return res;
+};
 
-export async function fetchOfficeToken(email: string, password: string): Promise<{ accessToken: string; role: string }> {
+/** Posts to a sign-in route, which takes no token. */
+async function authRequest(path: string, body: object, failure: string) {
   if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Office sign-in requires an HTTPS API.");
-  const res = await request(API_BASE + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+  const res = await request(API_BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error("The server can't be reached. Check that it is running, then try again."); });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.accessToken) throw new Error(data.error || "Unable to sign in.");
+  if (!res.ok) throw new Error(data.error || failure);
   return data;
 }
+
+export async function fetchOfficeToken(email: string, password: string): Promise<{ accessToken: string; role: string }> {
+  const data = await authRequest("/auth/login", { email, password }, "Unable to sign in.");
+  if (!data.accessToken) throw new Error("Unable to sign in.");
+  return data;
+}
+
+export const requestAccount = async (fullName: string, email: string, password: string): Promise<string> =>
+  (await authRequest("/auth/register", { email, password, fullName }, "Unable to send the request.")).message;
 
 export interface HealthStatusResponse {
   status: "ok" | "degraded";
@@ -99,6 +116,7 @@ interface RawServerDocument {
   processingStatus: DocumentRecord["processingStatus"];
   errorMessage?: string | null;
   uploadedAt: string;
+  uploadedBy?: { fullName: string } | null;
   ocrMetadata?: {
     pages?: Array<{ pageNumber: number; text: string }>;
   } | null;
@@ -131,15 +149,26 @@ export async function fetchCompanyDocuments(
     processingStatus: d.processingStatus,
     errorMessage: d.errorMessage ?? null,
     uploadedAt: d.uploadedAt,
-    uploadedBy: "Authorized CA User",
+    uploadedBy: d.uploadedBy?.fullName ?? "an unknown user",
     objectUrl: token === SAMPLE_TOKEN ? undefined : `${API_BASE}/companies/${d.companyId}/documents/${d.id}/file`,
-    pages: (d.ocrMetadata?.pages ?? []).map((p) => ({
-      pageNumber: p.pageNumber,
-      heading: `${d.filename} — Page ${p.pageNumber}`,
-      lines: p.text.split("\n"),
-      highlights: {},
-    })),
+    pages: toPages(d.filename, d.ocrMetadata?.pages),
   }));
+}
+
+const toPages = (filename: string, pages: Array<{ pageNumber: number; text: string }> = []): DocumentRecord["pages"] =>
+  pages.map((p) => ({
+    pageNumber: p.pageNumber,
+    heading: `${filename} — Page ${p.pageNumber}`,
+    lines: p.text.split("\n"),
+    highlights: {},
+  }));
+
+/** The text read from one document. The list leaves it out because it can be long. */
+export async function fetchDocumentPages(token: string, doc: DocumentRecord, signal?: AbortSignal): Promise<DocumentRecord["pages"]> {
+  if (!doc.objectUrl) return doc.pages;
+  const res = await request(doc.objectUrl.replace(/\/file$/, "/pages"), { headers: { Authorization: `Bearer ${token}` }, signal });
+  if (!res.ok) throw new Error(`Failed to load the document text (${res.status})`);
+  return toPages(doc.filename, ((await res.json()) as { pages?: Array<{ pageNumber: number; text: string }> } | null)?.pages);
 }
 
 export async function triggerDocumentExtraction(
@@ -376,7 +405,7 @@ export async function fetchCompanyFacts(
       approvedValue: val,
       sourceDocumentName: row.sourceDocument?.filename ?? "Manual Verification",
       sourcePage: row.sourcePage,
-      reviewedBy: row.verifiedBy?.fullName ?? "Authorized CA",
+      reviewedBy: row.verifiedBy?.fullName ?? "Not recorded",
       verifiedAt: row.verifiedAt,
       isCurrent: row.isCurrent,
     };
@@ -410,14 +439,6 @@ export async function removeCompanyDocument(token:string, companyId:string, docu
     method:"DELETE", headers:{Authorization:"Bearer "+token},
   });
   if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error ?? "Could not remove document.");
-}
-
-export async function requestAccount(fullName:string,email:string,password:string):Promise<string>{
-  if (!(API_BASE==="/api/v1" && window.location.hostname==="127.0.0.1") && !API_BASE.startsWith("https://") && !(import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1):4000\/api\/v1$/.test(API_BASE))) throw new Error("Registration requires HTTPS.");
-  const res=await request(API_BASE+"/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,email,password})});
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok) throw new Error(data.error || "Registration failed.");
-  return data.message;
 }
 
 export async function listPendingUsers(token:string):Promise<{id:string;email:string;fullName:string}[]>{
@@ -676,6 +697,8 @@ export interface AocValidationReport {
 export interface EmployeeApprovalStatus {
   filingId: string | null;
   status: string;
+  /** False when nobody but the person asking could approve this filing. */
+  hasApprover?: boolean;
   latestRevision?: number;
   latestEmployeeApproval: {
     id: string;
@@ -801,12 +824,11 @@ export interface CaQueueItem {
   financialYear: string;
   status: string;
   datasetRevision: number;
-  datasetHash: string | null;
   employeeEmail: string | null;
   employeeApprovedAt: string | null;
   caApprovedAt: string | null;
   lastReturnRemarks: string | null;
-  /** Not sent by the server yet; the sample session supplies both. */
+  /** Why this filing cannot be approved as it stands. */
   blockers?: string[];
   approvals?: Array<{ revision: number; approvedAt: string; approvedBy: string; invalidatedAt: string | null }>;
 }

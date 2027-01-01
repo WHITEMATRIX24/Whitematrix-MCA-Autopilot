@@ -28,9 +28,12 @@ export interface LoginPageProps {
   defaultMode?: AuthMode;
   /** Shown under the card, for example to say that sample data is in use. */
   notice?: string;
+  /** What people sign in with. */
+  usernameLabel?: string;
   onRoleChange?: (role: AccountRole) => void;
   onLogin?: (payload: LoginPayload) => void | Promise<void>;
-  onCreateAccount?: (payload: CreateAccountPayload) => void | Promise<void>;
+  /** Return a message to show it when the request is accepted. */
+  onCreateAccount?: (payload: CreateAccountPayload) => void | string | Promise<void | string>;
   onForgotPassword?: (context: { role: AccountRole; username: string }) => void | Promise<void>;
   onSendOtp?: (context: { role: AccountRole; email: string }) => void | Promise<void>;
   onVerifyOtp?: (payload: OtpVerifyPayload) => void | Promise<void>;
@@ -851,6 +854,7 @@ export function LoginPage({
   defaultRole = "employee",
   defaultMode = "login",
   notice,
+  usernameLabel = "Username",
   onRoleChange,
   onLogin,
   onCreateAccount,
@@ -1095,7 +1099,7 @@ export function LoginPage({
         return;
       }
       if (!trimmedUser) {
-        setStatus({ kind: "err", text: "Choose a username.", field: "username" });
+        setStatus({ kind: "err", text: `Enter your ${usernameLabel.toLowerCase()}.`, field: "username" });
         triggerShake();
         usernameRef.current?.focus();
         return;
@@ -1114,7 +1118,7 @@ export function LoginPage({
       }
     } else {
       if (!trimmedUser) {
-        setStatus({ kind: "err", text: "Enter your username.", field: "username" });
+        setStatus({ kind: "err", text: `Enter your ${usernameLabel.toLowerCase()}.`, field: "username" });
         triggerShake();
         usernameRef.current?.focus();
         return;
@@ -1139,12 +1143,13 @@ export function LoginPage({
           otp: trimmedOtp,
         });
       } else if (mode === "signup" && onCreateAccount) {
-        await onCreateAccount({
+        const message = await onCreateAccount({
           role,
           fullName: trimmedName,
           username: trimmedUser,
           password,
         });
+        if (message) setStatus({ kind: "ok", text: message });
       } else if (mode === "login" && onLogin) {
         await onLogin({
           role,
@@ -1446,8 +1451,8 @@ export function LoginPage({
                         aria-invalid={status?.field === "username" || undefined}
                         type="text"
                         className="wm-field-input"
-                        placeholder="Username"
-                        aria-label="Username"
+                        placeholder={usernameLabel}
+                        aria-label={usernameLabel}
                         autoComplete="username"
                         autoCapitalize="none"
                         spellCheck={false}

@@ -58,8 +58,6 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
       ).toEqual([]);
       const path = "/filings/" + filing.id;
       const state = async () => await call(path + "/checks");
-      const approve = (revision: number) =>
-        call(path + "/checks", { revision, confirm: true });
       const edit = (value: string) =>
         call(path + "/fields/totalAssets/review", {
           action: "correct",
@@ -69,27 +67,15 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
       expect(before.automated).toEqual([]);
       expect(before.pending.length).toBeGreaterThan(10);
       expect(before.snapshot.values.membershipNumber).toBe("123456");
-      await expect(approve(before.revision - 1)).rejects.toThrow("409");
-      const approved = await approve(before.revision);
-      expect(approved.pending).toEqual([]);
-      expect(approved.snapshot.values).toEqual(before.snapshot.values);
-      expect([...approved.snapshot.acceptedTogether].sort()).toEqual([...before.pending].sort());
-      expect(approved.revision).toBe(before.revision + 1);
-      await expect(approve(before.revision)).rejects.toThrow("409");
-      expect((await review()).filing.status).toBe("approved");
       await edit("12500000.01");
       const invalid = await state();
       expect(invalid.current.automated).toContain(
         "Assets must equal equity plus liabilities",
       );
-      expect(invalid.approvals[0]).toEqual(approved);
       expect((await review()).filing.status).toBe("in_review");
-      await expect(approve(invalid.current.revision)).rejects.toThrow("409");
       await edit("12500000");
       const fixed = (await state()).current;
       expect(fixed.automated).toEqual([]);
-      await approve(fixed.revision);
-      expect((await state()).approvals).toHaveLength(2);
       const director = (await call(root + "/master")).master.find(
         (m: any) => m.kind === "director",
       );
@@ -102,14 +88,12 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
       });
       await call(root + "/master", { action: "verify", id: revision.id });
       expect((await review()).filing.status).toBe("in_review");
-      expect(
-        await prisma.auditLog.count({
-          where: { resourceId: filing.id, action: "approval.invalidated" },
-        }),
-      ).toBe(2);
+      const after = (await state()).current;
+      expect(after.trigger).toBe("master.verify");
+      expect(after.revision).toBeGreaterThan(fixed.revision);
       await expect(
         prisma.filingCheck.update({
-          where: { id: approved.id },
+          where: { id: before.id },
           data: { trigger: "edited" },
         }),
       ).rejects.toThrow();

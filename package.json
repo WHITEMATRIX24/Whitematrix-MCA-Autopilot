@@ -14,9 +14,10 @@
     "test:schemas": "npm --workspace=@mca-autopilot/schemas test",
     "build:frontend": "npm --workspace=@mca-autopilot/frontend run build",
     "test:frontend": "npm --workspace=@mca-autopilot/frontend test",
-    "test": "npm run test:schemas",
+    "test": "npm run test:all",
+    "start": "sh scripts/start.sh",
     "pilot": "sh scripts/run-pilot.sh",
-    "setup:env": "node scripts/setup-dev-env.mjs",
+    "setup:env": "node scripts/setup-env.mjs",
     "dev:server": "npm --workspace=@mca-autopilot/server run dev",
     "dev:frontend": "npm --workspace=@mca-autopilot/frontend run dev",
     "build:server": "npm --workspace=@mca-autopilot/server run build",
@@ -24,7 +25,6 @@
     "build": "npm run build:schemas && npm run build:server && npm run build:frontend && npm run build:extension",
     "test:all": "node scripts/test-all.mjs",
     "db:generate": "npm --workspace=@mca-autopilot/server run prisma:generate",
-    "db:migrate": "npm --workspace=@mca-autopilot/server exec -- prisma migrate deploy",
-    "db:seed:dev": "npm --workspace=@mca-autopilot/server run seed:dev"
+    "db:migrate": "npm --workspace=@mca-autopilot/server exec -- prisma migrate deploy"
   }
 }

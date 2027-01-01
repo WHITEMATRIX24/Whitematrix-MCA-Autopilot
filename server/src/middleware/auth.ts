@@ -12,6 +12,8 @@ export interface AuthClaims {
   exp: number;
 }
 
+export const DATABASE_DOWN = "The server can't reach its database. Try again shortly.";
+
 declare global {
   namespace Express {
     interface Request {
@@ -83,20 +85,31 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  const token = authHeader.slice("Bearer ".length).trim();
+  let claims: AuthClaims;
   try {
-    const claims = verifyJwt(token);
-    if (loadConfig().nodeEnv !== "test" || process.env.REQUIRE_REAL_AUTH === "true") {
-      const user = await prisma.user.findUnique({ where: { id: claims.sub }, select: { id: true, email: true, role: true, isActive: true } });
-      if (!user || !user.isActive || user.role !== claims.role || user.email !== claims.email) {
-        res.status(401).json({ error: "Session no longer valid. Sign in again." }); return;
-      }
-    }
-    req.user = claims;
-    next();
+    claims = verifyJwt(authHeader.slice("Bearer ".length).trim());
   } catch {
     res.status(401).json({ error: "Invalid or expired authentication token." });
+    return;
   }
+  if (loadConfig().nodeEnv !== "test" || process.env.REQUIRE_REAL_AUTH === "true") {
+    try {
+      const user = await prisma.user.findUnique({ where: { id: claims.sub }, select: { email: true, role: true, isActive: true, updatedAt: true } });
+      if (!user || !user.isActive || user.role !== claims.role || user.email !== claims.email
+        // A password reset or deactivation ends earlier sessions. Tokens record whole seconds.
+        || (claims.iat + 1) * 1000 <= user.updatedAt.getTime()) {
+        res.status(401).json({ error: "Session no longer valid. Sign in again." });
+        return;
+      }
+    } catch (err) {
+      // Not a 401: that would sign everyone out whenever the database is briefly away.
+      console.error("Sign-in check failed.", err);
+      res.status(503).json({ error: DATABASE_DOWN });
+      return;
+    }
+  }
+  req.user = claims;
+  next();
 }
 
 export function requireRoles(...allowedRoles: UserRole[]) {

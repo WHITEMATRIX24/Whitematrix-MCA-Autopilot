@@ -1,10 +1,11 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { App } from "../src/App.js";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
-afterEach(() => { localStorage.clear(); sessionStorage.clear(); });
+beforeEach(() => { vi.stubEnv("MODE", "sample"); });
+afterEach(() => { localStorage.clear(); sessionStorage.clear(); vi.unstubAllEnvs(); });
 
 it("restores the employee session, switches theme, moves between pages and removes a document", async () => {
   sessionStorage.setItem("mca-session", JSON.stringify({ workspace: "employee", name: "asha" }));

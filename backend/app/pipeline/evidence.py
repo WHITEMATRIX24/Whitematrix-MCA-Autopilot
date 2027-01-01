@@ -10,8 +10,8 @@ from defusedxml.ElementTree import fromstring
 
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from statements import comparative, extract_trial_balance
-from report_evidence import report
+from statements import comparative, extract_trial_balance, text_statements, year_end
+from report_evidence import auditor, report
 from inventory import bind, schedules, report_notes
 
 MONEY = {
@@ -56,24 +56,8 @@ def amount(value, unit):
 
 
 def period_label(value):
-    if isinstance(value, date):
-        if (value.month,value.day)!=(3,31):
-            return None
-        end=value.year
-    else:
-        text=str(value).strip()
-        period=re.fullmatch(r"(?:FY\s*)?(\d{4})\s*[-–/]\s*(\d{2}|\d{4})",text,re.I)
-        if period:
-            start,last=period.groups()
-            end=int(start)+1
-            if str(end)[-len(last):]!=last:
-                return None
-        else:
-            match=re.fullmatch(r"(?:(?:as at|as on|year ended)\s+)?31[./-]03[./-](\d{4})",text,re.I)
-            if not match:
-                return None
-            end=int(match.group(1))
-    return f"{end-1}-{end%100:02}"
+    end=year_end(value)
+    return end and f"{end-1}-{end%100:02}"
 
 
 def extract(kind, year, stream):
@@ -95,6 +79,8 @@ def extract(kind, year, stream):
 
     def line(text, page, location):
         label, sep, value = text.partition(":")
+        if label.strip().lower() == "cin":
+            value = "".join(value.split()).upper()  # Scans often split it.
         if sep and label.strip().lower() in LABELS:
             add(label.strip(), value.strip(), page, location)
 
@@ -111,11 +97,21 @@ def extract(kind, year, stream):
         if not rows:
             lines=[(p["pageNumber"],n,t.strip()) for p in pages for n,t in enumerate(p["text"].splitlines(),1)]
             pack=report(lines,"scan")
+            if pack and "_SRN_FORM_" in pages[0]["text"]:
+                from filed_inventory import board_rows
+                return pack+board_rows(pages,year)
+            tables=[] if any(r["field"]=="roundedComparison" for r in pack) else text_statements(pages,year)
+            pack+=auditor(lines,"scan")
+            seen={(r["field"],r["value"]) for r in pack}
+            pack+=[r for r in tables if r["field"] not in ("cin","directorDin","membershipNumber") or (r["field"],r["value"]) not in seen]
             if pack:
-                if "_SRN_FORM_" in pages[0]["text"]:
-                    from filed_inventory import board_rows
-                    return pack+board_rows(pages,year)
-                return bind(pack+report_notes(lines,"scan",year))
+                rows.extend(bind(pack+report_notes(lines,"scan",year)))
+                known={r["field"] for r in rows}
+                for page in pages:
+                    for n, text in enumerate(page["text"].splitlines(), 1):
+                        if LABELS.get(text.partition(":")[0].strip().lower()) not in known:
+                            line(text, page["pageNumber"], f'{page["method"]} page {page["pageNumber"]}, line {n}')
+                return rows
         for page in pages:
             for n, text in enumerate(page["text"].splitlines(), 1):
                 line(text, page["pageNumber"], f'{page["method"]} page {page["pageNumber"]}, line {n}')
@@ -136,6 +132,7 @@ def extract(kind, year, stream):
         lines=[(1,n,p.text.strip()) for n,p in enumerate(doc.paragraphs,1)]
         rows.extend(report(lines,"word"))
         if rows:rows.extend(report_notes(lines,"word",year))
+        rows.extend(auditor(lines,"word"))
         for n, paragraph in enumerate(doc.paragraphs, 1):
             if rows and paragraph.text.strip().lower().startswith("cin:") and any(r["field"]=="cin" for r in rows):continue
             line(paragraph.text, 1, f"Paragraph {n}")
@@ -266,7 +263,7 @@ def extract(kind, year, stream):
                     len(headers)>1 or label.lower() in ("particulars","description","account")):
                 matches = [i for i, period in headers if period==year]
                 if len(matches)!=1:
-                    raise ValueError("Ambiguous reporting period")
+                    raise ValueError(f"{sheet.title}: expected exactly one column for {year}.")
                 column = matches[0]
                 continue
             if column is not None and first>=column:
@@ -277,12 +274,12 @@ def extract(kind, year, stream):
                             if str(c.value).strip().lower() in MONEY),label)
             if column is None and (len(row)!=2 or first!=0):
                 if label.lower() in MONEY:
-                    raise ValueError("Missing year heading")
+                    raise ValueError(f"{sheet.title}: add a heading row with the financial year above the amounts.")
                 continue
             cell = row[column if column is not None else 1]
             value = cached[sheet.title][cell.coordinate].value
             if (cell.data_type=="f" and value is None) or cell.data_type=="e":
-                raise ValueError("Recalculate workbook before uploading")
+                raise ValueError(f"{sheet.title}!{cell.coordinate}: the formula has no saved result. Open the file in Excel, save it and upload again.")
             add(label,value,page,f"{sheet.title}!{cell.coordinate}",unit,
                 cell.value if cell.data_type=="f" else None,year if column is not None else None)
     return rows
@@ -291,4 +288,7 @@ def extract(kind, year, stream):
 if __name__ == "__main__":
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, (20, 20))
-    print(json.dumps(extract(sys.argv[1], sys.argv[2], sys.stdin.buffer), allow_nan=False))
+    try:
+        print(json.dumps(extract(sys.argv[1], sys.argv[2], sys.stdin.buffer), allow_nan=False))
+    except ValueError as error:
+        sys.exit(f"REASON: {error}")

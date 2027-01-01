@@ -1,11 +1,10 @@
 import {recheck} from "../services/checks.js";
 import {companyAccess} from "../middleware/access.js";
-import type { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { CIN_REGEX } from "@mca-autopilot/schemas";
 import { prisma } from "../db/prisma.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
-import { ArchivedResourceError, assertCompanyNotArchived } from "../services/archivalGuard.js";
+import { serverError } from "../middleware/errors.js";
 import { recordAuditEvent } from "../services/auditService.js";
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -28,6 +27,24 @@ function normalizeOptionalString(val: unknown): string | null {
 
 export function createCompaniesRouter(): Router {
   const router = Router();
+
+  router.get(
+    "/companies",
+    requireAuth,
+    requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
+    async (req, res) => {
+      try {
+        const companies = await prisma.company.findMany({
+          where: { archivedAt: null, ...(req.user!.role === "admin" ? {} : { access: { some: { userId: req.user!.sub } } }) },
+          select: { id: true, name: true, cin: true, companyType: true, archivedAt: true },
+          orderBy: { name: "asc" },
+        });
+        res.json({ companies });
+      } catch (err) {
+        serverError(res, err, "Failed to load companies.");
+      }
+    },
+  );
 
   router.post(
     "/companies",
@@ -76,10 +93,26 @@ export function createCompaniesRouter(): Router {
         }
 
         const existing = await prisma.company.findUnique({ where: { cin } });
-        if (existing) {
+        const actor = req.user!;
+        const mayRestore = existing?.archivedAt && (actor.role === "admin" ||
+          await prisma.companyAccess.findUnique({ where: { companyId_userId: { companyId: existing.id, userId: actor.sub } } }));
+        if (existing && !mayRestore) {
           res.status(409).json({
-            error: `A company with CIN ${cin} already exists.`,
+            error: `A company with CIN ${cin} already exists. Ask a CA or administrator to share it with you.`,
           });
+          return;
+        }
+        if (existing) {
+          const company = await prisma.$transaction(async (tx) => {
+            const restored = await tx.company.update({ where: { id: existing.id }, data: { archivedAt: null, archivedById: null } });
+            await recheck(tx, existing.id, "company.restored", actor.sub);
+            await recordAuditEvent({
+              actorUserId: actor.sub, actorEmail: actor.email, action: "company.restored",
+              resourceType: "company", resourceId: existing.id, ipAddress: req.ip,
+            }, tx);
+            return restored;
+          });
+          res.status(201).json({ company });
           return;
         }
 
@@ -115,122 +148,7 @@ export function createCompaniesRouter(): Router {
 
         res.status(201).json({ company: created });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to create company.",
-        });
-      }
-    },
-  );
-
-  router.patch(
-    "/companies/:companyId",
-    requireAuth,
-    requireRoles("admin", "ca_partner", "ca_associate"),
-    companyAccess,
-    async (req, res) => {
-      try {
-        const companyId = String(req.params.companyId);
-        const existing = await prisma.company.findUnique({ where: { id: companyId } });
-        if (!existing) {
-          res.status(404).json({ error: `Company ${companyId} not found.` });
-          return;
-        }
-        assertCompanyNotArchived(existing);
-
-        const body = (req.body ?? {}) as CompanyBody;
-        if(process.env.NODE_ENV!=="test"){res.status(409).json({error:"Propose changes in Company master for CA verification."});return;}
-        const updateData: Record<string, unknown> = {};
-
-        if (body.name !== undefined) {
-          const name = body.name.trim();
-          if (name.length < 2) {
-            res.status(400).json({ error: "Company name must be at least 2 characters." });
-            return;
-          }
-          updateData.name = name;
-        }
-
-        if (body.cin !== undefined) {
-          const cin = body.cin.trim().toUpperCase();
-          if (!CIN_REGEX.test(cin)) {
-            res.status(400).json({ error: "Invalid 21-character CIN format." });
-            return;
-          }
-          if (cin !== existing.cin) {
-            const dup = await prisma.company.findUnique({ where: { cin } });
-            if (dup) {
-              res.status(409).json({ error: `CIN ${cin} is already assigned to ${dup.name}.` });
-              return;
-            }
-          }
-          updateData.cin = cin;
-        }
-
-        if (body.pan !== undefined) {
-          const pan = normalizeOptionalString(body.pan)?.toUpperCase() ?? null;
-          if (pan && !PAN_REGEX.test(pan)) {
-            res.status(400).json({ error: "Invalid 10-character PAN format." });
-            return;
-          }
-          updateData.pan = pan;
-        }
-
-        if (body.companyType !== undefined) {
-          updateData.companyType =
-            normalizeOptionalString(body.companyType) ?? existing.companyType;
-        }
-        if (body.financialYearEnd !== undefined) {
-          updateData.financialYearEnd =
-            normalizeOptionalString(body.financialYearEnd) ?? existing.financialYearEnd;
-        }
-        if (body.registeredAddress !== undefined) {
-          updateData.registeredAddress = normalizeOptionalString(body.registeredAddress);
-        }
-        if (body.incorporationDate !== undefined) {
-          const raw = normalizeOptionalString(body.incorporationDate);
-          if (raw) {
-            const parsed = new Date(raw);
-            if (Number.isNaN(parsed.getTime())) {
-              res.status(400).json({ error: "Invalid incorporationDate format." });
-              return;
-            }
-            updateData.incorporationDate = parsed;
-          } else {
-            updateData.incorporationDate = null;
-          }
-        }
-
-        const updated = await prisma.$transaction(async (tx) => {
-          const company = await tx.company.update({
-            where: { id: companyId },
-            data: updateData,
-          });
-
-          await recordAuditEvent(
-            {
-              actorUserId: req.user?.sub ?? null,
-              actorEmail: req.user?.email ?? null,
-              action: "company.updated",
-              resourceType: "company",
-              resourceId: company.id,
-              ipAddress: req.ip,
-              details: updateData as Prisma.InputJsonObject,
-            },
-            tx,
-          );
-
-          return company;
-        });
-
-        res.json({ company: updated });
-      } catch (err) {
-        if (err instanceof ArchivedResourceError) {
-          res.status(err.statusCode).json({ error: err.message });
-          return;
-        }
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to update company.",
-        });
+        serverError(res, err, "Failed to create company.");
       }
     },
   );
@@ -282,9 +200,7 @@ export function createCompaniesRouter(): Router {
 
         res.json({ company: archived });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to archive company.",
-        });
+        serverError(res, err, "Failed to archive company.");
       }
     },
   );

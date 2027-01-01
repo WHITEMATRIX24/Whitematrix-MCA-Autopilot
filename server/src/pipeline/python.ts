@@ -52,14 +52,16 @@ export async function enrich(
           timeout: 30000,
           maxBuffer: 4 * 1024 * 1024,
         },
-        (err, out) => {
+        (err, out, problem) => {
           try {
             if (err) throw err;
             resolve(evidence.parse(JSON.parse(out)));
           } catch {
             reject(
               Error(
-                "Python extraction failed. Check dependencies, year headings, units and cached formulas.",
+                // Only messages written for the user; anything else may quote internals.
+                /^REASON: (.+)$/m.exec(problem)?.[1] ??
+                  "Python extraction failed. Check dependencies, year headings, units and cached formulas.",
               ),
             );
           }

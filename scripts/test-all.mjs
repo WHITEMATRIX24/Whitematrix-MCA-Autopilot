@@ -12,8 +12,12 @@ const env = {
   NODE_ENV: "test",
   DATABASE_URL: "postgresql://placeholder:placeholder@127.0.0.1:1/unused_test_db?schema=public&connect_timeout=1",
   JWT_SECRET: randomBytes(32).toString("hex"),
+  REQUIRE_REAL_AUTH: "false",
+  AI_PROVIDER: "",
+  GEMINI_API_KEY: "",
+  OPENAI_API_KEY: "",
+  CLAMSCAN_PATH: "",
   ALLOW_MOCK_SCANNER: "false",
-  USE_SYNTHETIC_POC_DATA: "false",
   LOCAL_STORAGE_PATH: isolatedStorage,
 };
 for (const workspace of ["schemas", "server", "frontend", "extension"]) {
@@ -21,3 +25,6 @@ for (const workspace of ["schemas", "server", "frontend", "extension"]) {
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
+const python = spawnSync(".venv/bin/python", ["-m", "unittest"], { cwd: "backend", stdio: "inherit", env });
+if (python.error) console.warn("Python tests skipped: backend/.venv is not set up. See README.md.");
+else if (python.status !== 0) process.exit(python.status ?? 1);

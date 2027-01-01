@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { request } from "../api/client.js";
 import workerURL from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
 export function OriginalPdf({
@@ -25,7 +26,7 @@ export function OriginalPdf({
     async function open() {
       const lib = await import("pdfjs-dist/legacy/build/pdf.mjs");
       lib.GlobalWorkerOptions.workerSrc = workerURL;
-      const response = await fetch(url, {
+      const response = await request(url, {
         headers: { Authorization: "Bearer " + token },
         signal: controller.signal,
       });

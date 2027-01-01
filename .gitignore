@@ -100,3 +100,6 @@ Thumbs.db
 
 # Private synthetic pilot cluster, fixtures and local login
 .mca-pilot/
+
+# Private database and uploads of the real app
+.mca-data/

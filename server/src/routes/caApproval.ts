@@ -3,160 +3,53 @@ import { isFinancialYear } from "@mca-autopilot/schemas";
 import { prisma } from "../db/prisma.js";
 import { companyAccess } from "../middleware/access.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
+import { serverError } from "../middleware/errors.js";
 import {
   buildImmutableSnapshot,
   computeDatasetHash,
   isDistinctApprover,
-  loadSupplementalCandidates,
   type ImmutableApprovalSnapshot,
 } from "../services/approvalWorkflow.js";
-import { buildFieldMappingSnapshot } from "../services/aocMappingEngine.js";
-import { INVENTORY_ID_TO_KEY } from "../services/aocCoverage.js";
-import { runValidationEngine } from "../services/validationEngine.js";
+import { loadFilingContext } from "../services/filingContext.js";
 
-async function loadCompanyFilingContext(companyId: string, financialYear: string) {
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    select: { id: true, name: true, cin: true },
-  });
-  if (!company) return null;
+type FilingContext = NonNullable<Awaited<ReturnType<typeof loadFilingContext>>>;
 
-  const documents = await prisma.document.findMany({
-    where: {
-      companyId,
-      archivedAt: null,
-      OR: [
-        { yearLabel: financialYear },
-        { ocrMetadata: { path: ["financialYear"], equals: financialYear } },
-        {
-          filingLinks: {
-            some: {
-              filing: { companyId, formType: "AOC-4", financialYear, archivedAt: null },
-            },
-          },
-        },
-      ],
-    },
-    select: {
-      id: true,
-      filename: true,
-      fileType: true,
-      processingStatus: true,
-      scanStatus: true,
-      docType: true,
-      sha256Checksum: true,
-    },
-  });
-
-  const masterVersions = await prisma.masterVersion.findMany({
-    where: { companyId, status: "verified" },
-    select: { id: true, kind: true, recordKey: true, version: true, data: true },
-    orderBy: { recordKey: "asc" },
-  });
-
-  const filing = await prisma.filing.findFirst({
-    where: { companyId, formType: "AOC-4", financialYear, archivedAt: null },
-    orderBy: { createdAt: "desc" },
-    include: {
-      fields: {
-        orderBy: { reviewedAt: "asc" },
-        select: {
-          fieldKey: true,
-          verifiedValue: true,
-          reviewStatus: true,
-          reviewedById: true,
-          reviewedAt: true,
-        },
-      },
-      extractionCandidates: {
-        where: { OR: [{ documentId: null }, { document: { archivedAt: null } }] },
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
-
-  const keyToId = new Map(
-    Object.entries(INVENTORY_ID_TO_KEY).map(([id, key]) => [key, Number(id)]),
-  );
-  const verifiedOverrides = new Map(
-    (filing?.fields ?? [])
-      .filter((f) => f.verifiedValue !== null && ["approved", "edited"].includes(f.reviewStatus))
-      .map((f) => [f.fieldKey, f]),
-  );
-
-  const baseCandidates = (filing?.extractionCandidates ?? []).map((c) => {
-    const ref = (c.sourceReference ?? {}) as Record<string, unknown>;
-    const invId =
-      typeof ref.inventoryId === "number" ? ref.inventoryId : keyToId.get(c.fieldKey) ?? null;
-    return {
-      id: c.id,
-      inventoryId: invId,
-      fieldKey: c.fieldKey,
-      value: c.extractedValue,
-      rawValue: typeof ref.raw === "string" ? ref.raw : null,
-      sourceDocumentId: c.documentId,
-      sourceLocation:
-        typeof ref.location === "string" ? ref.location : `Page ${c.sourcePage ?? 1}`,
-      sourcePage: c.sourcePage,
-      method: typeof ref.method === "string" ? ref.method : "unknown",
-      financialPeriod: typeof ref.period === "string" ? ref.period : null,
-      unit:
-        ref.method === "python-v1" || ref.method === "statement-v1"
-          ? "inr"
-          : typeof ref.unit === "string"
-            ? ref.unit
-            : null,
-      confidence: c.confidenceScore,
-      warning: typeof ref.warning === "string" ? ref.warning : null,
-      origin:
-        ref.origin === "ai_suggestion"
-          ? ("ai_suggestion" as const)
-          : /ocr/i.test(String(ref.method ?? ""))
-            ? ("ocr" as const)
-            : ("deterministic" as const),
-      reviewStatus:
-        c.candidateStatus === "rejected"
-          ? ("rejected" as const)
-          : ("pending" as const),
-    };
-  });
-  const suppCandidates = await loadSupplementalCandidates(
-    prisma,
-    companyId,
+/** Why a submitted filing cannot be approved as it stands now. */
+function approvalBlockers(ctx: FilingContext, financialYear: string, submittedHash?: string) {
+  const liveHash = computeDatasetHash({
+    companyId: ctx.company.id,
     financialYear,
-    baseCandidates,
+    formVersion: ctx.mapping.formVersion,
+    documents: ctx.documents,
+    masterVersions: ctx.masterVersions,
+    fields: ctx.mapping.fields.map((f) => ({ id: f.definition.id, status: f.status, selectedValue: f.selectedValue })),
+    corrections: ctx.corrections,
+  });
+  if (submittedHash !== liveHash) return ["The filing changed after it was submitted. Return it so the employee can submit it again."];
+  if (!ctx.validation.approvalBlocked) return [];
+  return [...new Set(ctx.validation.issues.filter((i) => !["warning", "info"].includes(i.severity)).map((i) => i.reason))];
+}
+
+async function blockersFor(filing: { id: string; companyId: string; financialYear: string; status: string }) {
+  if (filing.status !== "awaiting_ca_approval") return [];
+  const [ctx, submitted] = await Promise.all([
+    loadFilingContext(filing.companyId, filing.financialYear),
+    prisma.filingCheck.findFirst({
+      where: { filingId: filing.id, trigger: "employee_approval" },
+      orderBy: { revision: "desc" },
+      select: { snapshot: true },
+    }),
+  ]);
+  return ctx ? approvalBlockers(ctx, filing.financialYear, (submitted?.snapshot as { datasetHash?: string } | null)?.datasetHash) : [];
+}
+
+/** CA approvals, newest first. Any later check row means the filing changed, so that approval no longer stands. */
+function caApprovals<T extends { revision: number; trigger: string; createdAt: Date }>(newestFirst: T[]) {
+  return newestFirst.flatMap((check, i) =>
+    check.trigger === "ca_final_approval"
+      ? [{ ...check, invalidatedAt: newestFirst[i - 1]?.createdAt ?? null }]
+      : [],
   );
-  const candidates = [...baseCandidates, ...suppCandidates];
-
-  const values: Record<string, string> = {};
-  const corrections = [...verifiedOverrides.values()].map((f) => {
-    if (f.verifiedValue !== null) values[f.fieldKey] = f.verifiedValue;
-    return {
-      fieldKey: f.fieldKey,
-      verifiedValue: f.verifiedValue,
-      reviewStatus: f.reviewStatus,
-      reviewedById: f.reviewedById,
-      reviewedAt: f.reviewedAt?.toISOString() ?? null,
-    };
-  });
-
-  const mapping = buildFieldMappingSnapshot({
-    financialYear,
-    hasCompletedExtraction: candidates.length > 0,
-    candidates,
-    values,
-  });
-
-  const validation = runValidationEngine({
-    companyId: company.id,
-    companyCin: company.cin,
-    financialYear,
-    candidates,
-    values,
-    documents,
-  });
-
-  return { company, documents, masterVersions, filing, candidates, mapping, validation, corrections };
 }
 
 export function createCaApprovalRouter(): Router {
@@ -167,25 +60,33 @@ export function createCaApprovalRouter(): Router {
     "/ca-review/queue",
     requireAuth,
     requireRoles("ca_partner", "admin"),
-    async (_req, res) => {
+    async (req, res) => {
       try {
+        const { role, sub } = req.user!;
         const filings = await prisma.filing.findMany({
           where: {
             formType: "AOC-4",
             archivedAt: null,
-            status: { in: ["awaiting_ca_approval", "ready_for_filing", "returned_for_correction"] },
+            company: { archivedAt: null, ...(role === "admin" ? {} : { access: { some: { userId: sub } } }) },
+            OR: [
+              { status: { in: ["awaiting_ca_approval", "ready_for_filing", "returned_for_correction"] } },
+              { checks: { some: { trigger: "ca_final_approval" } } },
+            ],
           },
           orderBy: { updatedAt: "desc" },
           include: {
             company: { select: { id: true, name: true, cin: true } },
-            checks: { orderBy: { revision: "desc" }, take: 3 },
+            checks: {
+              orderBy: { revision: "desc" },
+              select: { revision: true, trigger: true, createdAt: true, automated: true, actor: { select: { email: true } } },
+            },
           },
         });
-        const queue = filings.map((f) => {
+        const blockers = await Promise.all(filings.map(blockersFor));
+        const queue = filings.map((f, i) => {
           const latestEmp = f.checks.find((c) => c.trigger === "employee_approval");
           const latestCa = f.checks.find((c) => c.trigger === "ca_final_approval");
           const latestReturn = f.checks.find((c) => c.trigger === "ca_returned");
-          const empSnap = latestEmp?.snapshot as Partial<ImmutableApprovalSnapshot> | undefined;
           return {
             filingId: f.id,
             companyId: f.company.id,
@@ -194,18 +95,22 @@ export function createCaApprovalRouter(): Router {
             financialYear: f.financialYear,
             status: f.status,
             datasetRevision: f.checks[0]?.revision ?? 0,
-            datasetHash: empSnap?.datasetHash ?? null,
-            employeeEmail: empSnap?.actorEmail ?? null,
-            employeeApprovedAt: empSnap?.approvedAt ?? null,
-            caApprovedAt: (latestCa?.snapshot as Partial<ImmutableApprovalSnapshot> | undefined)?.approvedAt ?? null,
-            lastReturnRemarks: (latestReturn?.snapshot as { remarks?: string } | undefined)?.remarks ?? null,
+            employeeEmail: latestEmp?.actor?.email ?? null,
+            employeeApprovedAt: latestEmp?.createdAt ?? null,
+            caApprovedAt: latestCa?.createdAt ?? null,
+            lastReturnRemarks: (latestReturn?.automated as string[] | undefined)?.[0] ?? null,
+            blockers: blockers[i],
+            approvals: caApprovals(f.checks).map((c) => ({
+              revision: c.revision,
+              approvedAt: c.createdAt,
+              approvedBy: c.actor?.email ?? "",
+              invalidatedAt: c.invalidatedAt,
+            })),
           };
         });
         res.json({ queue });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to load CA review queue.",
-        });
+        serverError(res, err, "Failed to load CA review queue.");
       }
     },
   );
@@ -240,8 +145,10 @@ export function createCaApprovalRouter(): Router {
           filingId: filing.id,
           status: filing.status,
           latestRevision: filing.checks[0]?.revision ?? 0,
+          blockers: await blockersFor(filing),
           employeeApproval,
           caApproval,
+          approvals: caApprovals(filing.checks),
           latestReturn,
           history: filing.checks.map((c) => ({
             id: c.id,
@@ -252,9 +159,7 @@ export function createCaApprovalRouter(): Router {
           })),
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to load CA review details.",
-        });
+        serverError(res, err, "Failed to load CA review details.");
       }
     },
   );
@@ -282,7 +187,7 @@ export function createCaApprovalRouter(): Router {
           return;
         }
 
-        const ctx = await loadCompanyFilingContext(companyId, financialYear);
+        const ctx = await loadFilingContext(companyId, financialYear);
         if (!ctx || !ctx.filing) {
           res.status(404).json({ error: "No active AOC-4 filing found." });
           return;
@@ -324,33 +229,8 @@ export function createCaApprovalRouter(): Router {
           }
 
           const empSnap = latestEmp.snapshot as unknown as ImmutableApprovalSnapshot;
-          const liveHash = computeDatasetHash({
-            companyId: ctx.company.id,
-            financialYear,
-            formVersion: ctx.mapping.formVersion,
-            documents: ctx.documents,
-            masterVersions: ctx.masterVersions,
-            fields: ctx.mapping.fields.map((f) => ({
-              id: f.definition.id,
-              status: f.status,
-              selectedValue: f.selectedValue,
-            })),
-            corrections: ctx.corrections,
-          });
-          if (empSnap.datasetHash && liveHash !== empSnap.datasetHash) {
-            return {
-              code: 409 as const,
-              error: "Dataset changed after employee approval. Fresh employee approval is required before CA final approval.",
-            };
-          }
-
-          if (ctx.validation.approvalBlocked) {
-            return {
-              code: 409 as const,
-              error: "Validation re-check failed. Resolve blocking issues before final CA approval.",
-              validation: ctx.validation,
-            };
-          }
+          const blockers = approvalBlockers(ctx, financialYear, empSnap.datasetHash);
+          if (blockers.length) return { code: 409 as const, error: blockers.join(" ") };
 
           const nextRev = (filing.checks[0]?.revision ?? 0) + 1;
           const finalSnap = buildImmutableSnapshot({
@@ -421,9 +301,7 @@ export function createCaApprovalRouter(): Router {
           },
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to complete CA final approval.",
-        });
+        serverError(res, err, "Failed to complete CA final approval.");
       }
     },
   );
@@ -461,6 +339,7 @@ export function createCaApprovalRouter(): Router {
             include: { checks: { orderBy: { revision: "desc" }, take: 1 } },
           });
           if (!filing) return null;
+          if (filing.status !== "awaiting_ca_approval") return "not waiting" as const;
 
           const nextRev = (filing.checks[0]?.revision ?? 0) + 1;
           const row = await tx.filingCheck.create({
@@ -502,16 +381,18 @@ export function createCaApprovalRouter(): Router {
           res.status(404).json({ error: "No active AOC-4 filing found." });
           return;
         }
+        if (returned === "not waiting") {
+          res.status(409).json({ error: "This filing is not waiting for approval. Reload it." });
+          return;
+        }
         res.json({ status: "returned_for_correction", revision: returned.revision });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to return filing for correction.",
-        });
+        serverError(res, err, "Failed to return filing for correction.");
       }
     },
   );
 
-  // Read-only approved snapshot handoff for future Playwright automation (NO automation yet)
+  // The approved dataset, read by the Chrome extension
   router.get(
     "/companies/:companyId/approved-filing-snapshot",
     requireAuth,
@@ -532,7 +413,7 @@ export function createCaApprovalRouter(): Router {
         });
         if (!filing || filing.status !== "ready_for_filing") {
           res.status(409).json({
-            error: "Only double-approved filings (ready_for_filing) may be consumed by automation.",
+            error: "This filing does not have final CA approval yet.",
           });
           return;
         }
@@ -548,9 +429,7 @@ export function createCaApprovalRouter(): Router {
           snapshot: finalApproval.snapshot,
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to load approved filing snapshot.",
-        });
+        serverError(res, err, "Failed to load approved filing snapshot.");
       }
     },
   );

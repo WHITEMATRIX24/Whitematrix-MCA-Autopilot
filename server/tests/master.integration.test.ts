@@ -40,7 +40,7 @@ it.skipIf(process.env.MCA_TEMP_DB !== "yes")(
       "/facts",
       "/documents",
       "/extraction-review",
-      "/autofill/AOC-4",
+      "/approved-filing-snapshot?financialYear=2025-26",
     ])
       await request(app)
         .get(base + path)

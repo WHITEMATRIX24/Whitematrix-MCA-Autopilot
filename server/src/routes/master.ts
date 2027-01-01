@@ -5,6 +5,7 @@ import { prisma } from "../db/prisma.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 import { companyAccess } from "../middleware/access.js";
 import { recordAuditEvent } from "../services/auditService.js";
+import { financialYearRow } from "../services/financialYear.js";
 import { isFinancialYear } from "@mca-autopilot/schemas";
 
 const text = z.string().trim().min(1).max(500);
@@ -58,6 +59,8 @@ const action = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.enum(["grant", "revoke"]), email: z.string().email() }),
 ]);
+
+class Refused extends Error {}
 
 export function masterRouter() {
   const router = Router();
@@ -128,30 +131,22 @@ export function masterRouter() {
           });
           let resourceId = companyId;
           if (input.action === "year") {
-            const y = Number(input.label.slice(0, 4));
-            await tx.financialYear.create({
-              data: {
-                companyId,
-                label: input.label,
-                start: new Date(Date.UTC(y, 3, 1)),
-                end: new Date(Date.UTC(y + 1, 2, 31)),
-              },
-            });
+            await tx.financialYear.create({ data: financialYearRow(companyId, input.label) });
           } else if ("email" in input) {
-            const staff = await tx.user.findFirstOrThrow({
+            const staff = await tx.user.findFirst({
               where: {
                 email: input.email.toLowerCase(),
                 isActive: true,
                 role: { not: "admin" },
               },
             });
-            if (
-              staff.id === actor.sub ||
-              staff.id === "00000000-0000-4000-8000-000000000001"
-            )
-              throw Error();
+            if (!staff) throw new Refused("No active account uses that email. Create the account first.");
+            if (staff.id === actor.sub) throw new Refused("You can't change your own access.");
             resourceId = staff.id;
             const access = { companyId, userId: staff.id };
+            const has = await tx.companyAccess.findUnique({ where: { companyId_userId: access } });
+            if (!has === (input.action === "revoke"))
+              throw new Refused(has ? "That person already has access." : "That person has no access to remove.");
             if (input.action === "grant")
               await tx.companyAccess.create({ data: access });
             else
@@ -309,13 +304,10 @@ export function masterRouter() {
           return { id: resourceId };
         });
         res.json(result);
-      } catch {
-        res
-          .status(409)
-          .json({
-            error:
-              "Check dates, duplicate records, source and access. Reload before retrying.",
-          });
+      } catch (err) {
+        res.status(409).json({
+          error: err instanceof Refused ? err.message : "Check dates, duplicate records, source and access. Reload before retrying.",
+        });
       }
     },
   );

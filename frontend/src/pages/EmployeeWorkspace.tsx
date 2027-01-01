@@ -24,6 +24,7 @@ import {
 } from "../api/client.js";
 import { Sidebar, type NavGroup } from "../components/layout/Sidebar.js";
 import { Topbar } from "../components/layout/Topbar.js";
+import { AccountRequests } from "../components/companies/AccountRequests.js";
 import { PageTransition } from "../components/layout/PageTransition.js";
 import { FilingFlow } from "../components/ui/FilingFlow.js";
 import { EMPLOYEE_SCREENS, employeePath, type Session } from "../routes.js";
@@ -188,6 +189,14 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
     });
   }, [liveToken, selectedCompanyId, targetForm, financialYear, refreshLiveCompanyData]);
 
+  // Follows files still being read after a reload, when the upload that started them is gone.
+  const reading = documents.some((d) => ["queued", "scanning", "processing", "ocr_completed"].includes(d.processingStatus));
+  useEffect(() => {
+    if (!reading || !liveToken) return;
+    const timer = setInterval(() => void refreshLiveCompanyData(liveToken, selectedCompanyId).catch(() => {}), 4000);
+    return () => clearInterval(timer);
+  }, [reading, liveToken, selectedCompanyId, refreshLiveCompanyData]);
+
   async function handleCreateCompany(payload: CreateCompanyInput) {
     setLiveError(null);
     setStatusNotice(null);
@@ -230,11 +239,11 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
     }
     setFields([]);setDocuments([]);setFacts([]);setActiveDocumentId(null);
     setSelectedCompanyId(company.id);setFinancialYear(data.year);
-    await handleUploadDocument(file,"previous_roc_filing",company.id,data.year);
+    await (await handleUploadDocument(file,"previous_roc_filing",company.id,data.year)).read();
     if(activeTarget.current.company===company.id&&activeTarget.current.year===data.year)navigate("extraction");
   }
   async function handleUploadDocument(file: File, docType: string, companyId=selectedCompanyId,year=financialYear) {
-    if (!liveToken || !companyId) return;
+    if (!liveToken || !companyId) throw new Error("Select a company before uploading.");
     if (profile.financialYearRequired && !isFinancialYear(year)) {
       throw new Error("Select a financial year before uploading.");
     }
@@ -250,8 +259,16 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
       );
       if(activeTarget.current.company===companyId && activeTarget.current.year===year)setActiveDocumentId(documentId);
       await refreshLiveCompanyData(liveToken, companyId);
+      // The server reads files one at a time, so the caller sends them all before waiting for the first.
+      return { read: () => followJob(liveToken, jobId, companyId, year) };
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : "Upload failed.");
+      throw err;
+    }
+  }
 
-      // Poll real ProcessingJob until completed or failed
+  async function followJob(liveToken: string, jobId: string, companyId: string, year: string) {
+    try {
       for (let i = 0; i < 300; i += 1) {
         await new Promise((r) => setTimeout(r, 800));
         const job = await fetchJobStatus(liveToken, jobId);
@@ -269,7 +286,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
         }
       }
     } catch (err) {
-      setLiveError(err instanceof Error ? err.message : "Upload failed.");
+      setLiveError(err instanceof Error ? err.message : "This document could not be read.");
       throw err;
     }
   }
@@ -438,6 +455,8 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
               selectedCompanyId={selectedCompanyId}
               financialYear={financialYear}
               token={liveToken}
+              // Sample and pilot sessions have no role and may do everything.
+              canRemove={!session.role || ["admin", "ca_partner"].includes(session.role)}
               onContinue={(companyId, fy, created) => {
                 if (created) {
                   setCompanies((prev) =>
@@ -465,6 +484,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
               }}
             />
           )}
+          {activeScreen === "select" && session.role === "admin" && liveToken && <AccountRequests token={liveToken}/>}
           {activeScreen === "documents" && (
             <CompanyDocumentsPage
               companies={companies}
@@ -510,8 +530,8 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
             >{yearPanel}</ExtractionWorkspacePage>
           )}
 
-          {activeScreen==="extraction" && liveToken && fields.length>0 && <Checks refresh={()=>refreshLiveCompanyData(liveToken,selectedCompanyId)} key={fields[0].filingId} fields={fields} token={liveToken} partner={false}/>}
-          {activeScreen==="master" && (liveToken && selectedCompanyId ? <Master key={selectedCompanyId} company={selectedCompanyId} token={liveToken} role="ca_associate" select={year=>{setFields([]);setFinancialYear(year);navigate("documents")}}/> : <p className="ledger muted p-8 text-center">Select or add a company under Select company.</p>)}
+          {activeScreen==="extraction" && liveToken && fields.length>0 && <Checks key={fields[0].filingId} fields={fields} token={liveToken}/>}
+          {activeScreen==="master" && (liveToken && selectedCompanyId ? <Master key={selectedCompanyId} company={selectedCompanyId} token={liveToken} role={session.role ?? "ca_associate"} select={year=>{setFields([]);setFinancialYear(year);navigate("documents")}}/> : <p className="ledger muted p-8 text-center">Select or add a company under Select company.</p>)}
           {(activeScreen === "employee_review" || activeScreen === "submit") && (
             <EmployeeReviewPage
               view={activeScreen === "submit" ? "submit" : "validation"}

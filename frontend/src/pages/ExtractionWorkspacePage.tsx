@@ -1,4 +1,5 @@
 import {OriginalPdf} from "./OriginalPdf.js";
+import { fetchDocumentPages } from "../api/client.js";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
@@ -88,18 +89,18 @@ export function ExtractionWorkspacePage({
     }
   }, [selectedField?.id]);
 
-  const [preview,show]=useState<{id:string;pages:{pageNumber:number;text:string}[]}>();
+  const [preview,show]=useState<{id:string;pages:DocumentRecord["pages"]}>();
   useEffect(()=>{
     const controller=new AbortController();
     if(accessToken&&currentDoc?.objectUrl){
       const id=currentDoc.id;
-      fetch(currentDoc.objectUrl.replace(/\/file$/,"/pages"),{headers:{Authorization:"Bearer "+accessToken},signal:controller.signal})
-        .then(r=>r.ok?r.json():null).then(data=>{if(!controller.signal.aborted)show({id,pages:data?.pages??[]})})
+      fetchDocumentPages(accessToken,currentDoc,controller.signal)
+        .then(pages=>{if(!controller.signal.aborted)show({id,pages})})
         .catch(()=>{if(!controller.signal.aborted)show(undefined)});
     }
     return ()=>controller.abort();
-  },[currentDoc?.id,accessToken]);
-  const pages=preview&&currentDoc&&preview.id===currentDoc.id?preview.pages.map(p=>({pageNumber:p.pageNumber,heading:currentDoc.filename+" · "+p.pageNumber,lines:p.text.split("\n")})):currentDoc?.pages??[];
+  },[currentDoc?.id,currentDoc?.processingStatus,accessToken]);
+  const pages=preview&&currentDoc&&preview.id===currentDoc.id?preview.pages:currentDoc?.pages??[];
   const totalPages = pages.length || 1;
   const clampedPage = Math.min(Math.max(1, pageNumber), totalPages);
   const pageData =

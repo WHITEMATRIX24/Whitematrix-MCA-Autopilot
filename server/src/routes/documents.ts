@@ -7,9 +7,11 @@ import { Router } from "express";
 import multer from "multer";
 import { prisma } from "../db/prisma.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
+import { refused, serverError } from "../middleware/errors.js";
 import { ArchivedResourceError, assertCompanyNotArchived } from "../services/archivalGuard.js";
 import { recordAuditEvent } from "../services/auditService.js";
 import { enqueueDocumentPipelineJob } from "../services/jobWorker.js";
+import { financialYearRow } from "../services/financialYear.js";
 import { identifyFiling } from "../pipeline/aocPreview.js";
 import { LocalDocumentStorage, runMalwareScanCheck, detectAllowedFileType } from "../services/storageService.js";
 
@@ -17,6 +19,8 @@ const maxBytes = Number(process.env.MAX_UPLOAD_SIZE_MB ?? 25) * 1024 * 1024;
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxBytes },
+  // Browsers send names as UTF-8; the default would garble anything but English.
+  defParamCharset: "utf8",
 });
 const storage = new LocalDocumentStorage();
 
@@ -63,6 +67,7 @@ export function createDocumentsRouter(): Router {
             processingStatus: true,
             ocrMetadata: true,
             uploadedAt: true,
+            uploadedBy: { select: { fullName: true } },
             jobs: {
               where: { companyId },
               orderBy: { createdAt: "desc" },
@@ -97,9 +102,7 @@ export function createDocumentsRouter(): Router {
           }),
         });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to list documents.",
-        });
+        serverError(res, err, "Failed to list documents.");
       }
     },
   );
@@ -121,8 +124,11 @@ export function createDocumentsRouter(): Router {
           res.status(404).json({ error: "Active document not found." });
           return;
         }
-        const job = await prisma.processingJob.create({
-          data: {
+        const job = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM companies WHERE id=${companyId}::uuid FOR UPDATE`;
+          if (await tx.processingJob.count({ where: { documentId: doc.id, status: { in: ["queued", "running"] } } })) return null;
+          await tx.document.update({ where: { id: doc.id }, data: { processingStatus: "queued" } });
+          return tx.processingJob.create({ data: {
             companyId,
             documentId: doc.id,
             jobType: "ocr_extraction",
@@ -134,18 +140,16 @@ export function createDocumentsRouter(): Router {
               formVersion: getFormMapping("AOC-4").formVersion,
               financialYear: doc.yearLabel ?? "",
             },
-          },
+          } });
         });
-        await prisma.document.update({
-          where: { id: doc.id },
-          data: { processingStatus: "queued" },
-        });
+        if (!job) {
+          res.status(409).json({ error: "This document is already being read." });
+          return;
+        }
         enqueueDocumentPipelineJob(job.id);
         res.status(202).json({ jobId: job.id, status: "queued" });
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to start extraction.",
-        });
+        serverError(res, err, "Failed to start extraction.");
       }
     },
   );
@@ -228,9 +232,7 @@ export function createDocumentsRouter(): Router {
           await tx.$queryRaw`SELECT id FROM companies WHERE id=${companyId}::uuid FOR UPDATE`;
           await tx.company.findFirstOrThrow({where:{id:companyId,archivedAt:null}});
           if (financialYearRequired) {
-            const y=Number(financialYear.slice(0,4));
-            await tx.financialYear.createMany({skipDuplicates:true,
-              data:{companyId,label:financialYear,start:new Date(Date.UTC(y,3,1)),end:new Date(Date.UTC(y+1,2,31))}});
+            await tx.financialYear.createMany({ skipDuplicates: true, data: financialYearRow(companyId, financialYear) });
           }
           const doc = await tx.document.create({
             data: {
@@ -245,7 +247,7 @@ export function createDocumentsRouter(): Router {
               sha256Checksum: stored.sha256Checksum,
               fileSizeBytes: BigInt(stored.fileSizeBytes),
               scanStatus: "pending",
-              processingStatus: "uploaded",
+              processingStatus: "queued",
             },
           });
 
@@ -297,9 +299,7 @@ export function createDocumentsRouter(): Router {
           res.status(err.statusCode).json({ error: err.message });
           return;
         }
-        res.status(400).json({
-          error: err instanceof Error ? err.message : "Failed to upload document.",
-        });
+        refused(res, err, "Failed to upload document.");
       }
     },
   );
@@ -307,9 +307,9 @@ export function createDocumentsRouter(): Router {
   router.get("/companies/:companyId/documents/:documentId/pages",requireAuth,companyAccess,async(req,res)=>{
     try{
       const doc=await prisma.document.findFirst({where:{id:String(req.params.documentId),companyId:String(req.params.companyId),archivedAt:null,scanStatus:"clean"},select:{ocrMetadata:true}});
-      if(!doc){res.sendStatus(404);return;}
+      if(!doc){res.status(404).json({error:"Document not found for this company."});return;}
       res.json(doc.ocrMetadata);
-    }catch{res.sendStatus(400);}
+    }catch(err){serverError(res,err,"Failed to load the document text.");}
   });
 
   router.get(
@@ -336,9 +336,7 @@ export function createDocumentsRouter(): Router {
         res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(doc.filename)}"`);
         res.send(buffer);
       } catch (err) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : "Failed to stream document.",
-        });
+        serverError(res, err, "Failed to stream document.");
       }
     },
   );
@@ -349,14 +347,11 @@ export function createDocumentsRouter(): Router {
     requireRoles("admin", "ca_partner", "ca_associate", "reviewer"),
     companyAccess,
     async (req, res) => {
-      const job = await prisma.processingJob.findUnique({
-        where: { id: String(req.params.jobId) },
-      });
-      if (!job) {
-        res.status(404).json({ error: "Processing job not found." });
-        return;
+      try {
+        res.json({ job: await prisma.processingJob.findUniqueOrThrow({ where: { id: String(req.params.jobId) } }) });
+      } catch (err) {
+        serverError(res, err, "Failed to load the reading progress.");
       }
-      res.json({ job });
     },
   );
 

@@ -8,6 +8,8 @@ from datetime import datetime
 FIELDS = json.loads(Path(__file__).with_name("aoc_inventory.json").read_text())
 KEYS = {
     "exceptionalItems":345,"extraordinaryItems":347,"preExceptional":344,"preExtraordinary":346,
+    "otherNonCurrentLiabilities":84,"longProvisions":85,"msmePayables":87,"otherPayables":88,
+    "depreciationExpense":341,"basicEPS":380,"dilutedEPS":381,
     "longBorrowings":82,"deferredTaxLiabilities":83,"shortBorrowings":86,"intangibles":93,
     "capitalWork":94,"intangibleDevelopment":95,"nonCurrentInvestments":96,"longAdvances":98,
     "otherNonCurrentAssets":99,"currentInvestments":100,"inventories":101,"shortAdvances":104,
@@ -15,7 +17,7 @@ KEYS = {
     "cin":1,"authorisedCapital":2,"companyName":4,"registeredOffice":5,"companyEmail":6,
     "financialYearStart":7,"financialYearEnd":8,"statementNature":10,"adoptedAtAdjournedAgm":12,
     "boardApprovalDate":9,"agmHeld":31,"agmDate":32,"agmDueDate":33,"agmExtensionGranted":34,
-    "membershipNumber":47,"auditorName":48,"shareCapital":78,"reserves":79,"warrants":80,
+    "auditorFrn":47,"membershipNumber":58,"auditorName":48,"shareCapital":78,"reserves":79,"warrants":80,
     "otherCurrentLiabilities":89,"shortProvisions":90,"combinedTotal":91,"ppe":92,
     "deferredTaxAssets":97,"tradeReceivables":102,"cashEquivalents":103,"otherCurrentAssets":105,
     "totalAssets":106,"totalIncome":329,"employeeBenefits":335,"auditFees":337,"financeCosts":340,
@@ -96,13 +98,13 @@ def bind(rows, *, derive=True):
             if r.get("inventoryId")==367 and re.fullmatch(r"0+(?:[.]0+)?",r["value"]):
                 extra.append(indexed(r,382,r["value"],"Reported nil foreign exchange earnings"))
     combined = rows+extra
-    # Explicitly flag cross-document conflicts on inventory ID 47 (FRN/membership) without silently selecting one.
-    frn_rows = [r for r in combined if r.get("inventoryId") == 47]
-    if len({re.sub(r"[.\s]+", "", str(r.get("value", "")).upper()) for r in frn_rows}) > 1:
-        for r in frn_rows:
-            existing = r.get("warning")
-            msg = "Conflict: multiple documents disagree on auditor FRN/membership number; verify against ADT-1."
-            r["warning"] = f"{existing} · {msg}" if existing else msg
+    # Show auditor number conflicts without silently selecting one.
+    for number,name in ((47,"firm registration number"),(58,"membership number")):
+        same = [r for r in combined if r.get("inventoryId") == number]
+        if len({re.sub(r"[.\s]+", "", str(r.get("value", "")).upper()) for r in same}) > 1:
+            for r in same:
+                msg = f"Conflict: different auditor {name}s found; verify against ADT-1."
+                r["warning"] = f"{r['warning']} · {msg}" if r.get("warning") else msg
     return combined
 
 def schedules(wb,cache,end,year):

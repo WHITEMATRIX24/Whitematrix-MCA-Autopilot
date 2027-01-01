@@ -10,10 +10,6 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-
-  .font-mono-data {
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 .workspace {
@@ -490,6 +486,7 @@ button.tile:hover{border-color:var(--soft)}
 .sheet{margin:18px;padding:26px 24px;background:#fff;color:#181818;border-radius:4px;box-shadow:0 2px 12px #0002;animation:arrive .28s ease-out}
 .sheet p{padding:6px 8px;border-radius:4px}
 .sheet h3{padding:0 8px 10px;margin-bottom:8px;border-bottom:1px solid #1f395826;font-size:13px;font-weight:600;color:#43566b}
+.value-row small{margin-left:8px}
 .sheet .found{background:#ffe9a8}
 .workspace main .pane-head input[type=search]{width:100%}
 .history-row+.history-row{border-top:1px solid var(--edge)}

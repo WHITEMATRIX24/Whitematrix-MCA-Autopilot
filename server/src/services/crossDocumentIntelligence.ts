@@ -187,14 +187,14 @@ export function runCrossDocumentIntelligence(params: {
     }
 
     // 4. Auditor FRN / Membership conflict
-    if (head.inventoryId === 47 || head.fieldKey === "auditorFrn" || head.fieldKey === "membershipNumber") {
+    if (head.inventoryId === 47 || head.inventoryId === 58 || head.fieldKey === "auditorFrn" || head.fieldKey === "membershipNumber") {
       const norms = new Set(list.map((c) => (c.value ?? "").replace(/[.\s-]+/g, "").toUpperCase()));
       if (norms.size > 1) {
         issues.push({
           type: "auditor_frn_conflict",
           severity: "error",
           fieldKey: head.fieldKey,
-          inventoryId: 47,
+          inventoryId: head.fieldKey === "membershipNumber" ? 58 : 47,
           message: "Conflicting auditor FRN/membership numbers across documents; verify against ADT-1.",
           evidenceRefs: list.map(toRef),
         });

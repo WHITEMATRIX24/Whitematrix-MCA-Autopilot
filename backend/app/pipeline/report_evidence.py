@@ -2,14 +2,59 @@
 import re
 from datetime import datetime
 from statements import CIN
+from inventory import indexed
+
+MONTHS="jan feb mar apr may jun jul aug sep oct nov dec".split()
+DATE=r"\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{4}|\d{1,2}(?:st|nd|rd|th)?[\s-]+(?:day of )?[a-z]{3,9}[\s,.-]+\d{4}|[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}"
+
+def day(text):
+    """ISO date for 25/09/2026, 25th September, 2026 or September 25, 2026."""
+    numbers=re.findall(r"\d+",text)
+    word=re.search(r"(?<![a-z])(?!day|of)[a-z]{3,9}",re.sub(r"(\d)(?:st|nd|rd|th)\b",r"\1 ",text.lower()))
+    try:
+        if word:numbers.insert(1,MONTHS.index(word[0][:3])+1)
+        d,m,y=map(int,numbers)
+        return datetime(y,m,d).date().isoformat()
+    except ValueError:return None
+
+def row(field,value,loc,raw,origin):
+    page,n=loc
+    ref=f"Paragraph {n}" if origin=="word" else f"Page {page}, line {n}"
+    return dict(field=field,label=field,raw=raw or value,value=value,page=page,
+                location=ref,refs=ref,period=None,unit=None,formula=None,origin=origin)
+
+def auditor(lines,origin):
+    """Firm, registration and membership numbers from the auditor's signature block."""
+    out=[]
+    text=[" ".join(t.split()) for _,_,t in lines]
+    heading=next((i for i,t in enumerate(text) if len(t)<60 and re.search(r"independent auditor[’']?s?[’']? report",t,re.I)),None)
+    for i,t in enumerate(text):
+        if not re.fullmatch(r"(?:(?:for|m/s\.?)\s.{2,80}?,?\s*)?\(?chartered accountants?\)?[.,]?",t,re.I):continue
+        before=next((j for j in range(i-1,max(-1,i-3),-1) if text[j]),None)
+        at=i if re.match(r"for\s|m/s",t,re.I) else before
+        if at is None or not re.match(r"for\s|m/s",text[at],re.I):continue
+        name=re.sub(r",?\s*\(?chartered accountants?\)?[.,]?$","",re.sub(r"^(?:for\s+)?(?:m/s\.?\s*)?","",text[at],flags=re.I),flags=re.I)
+        out.append(row("auditorName",name,lines[at][:2],text[at],origin))
+        for j in range(i+1,min(i+9,len(text))):
+            for field,pattern in [
+                ("auditorFrn",r"(?:\bFRN|\bfirm(?:[’']?s)?\s*reg(?:istration|n|d)?\.?\s*(?:no|number)?)\b[\s.:#-]*(\d{5,6}\s?[A-Z]{1,2})\b"),
+                ("membershipNumber",r"\b(?:membership|mem\.?|M\.?)\s*(?:no|number)\b[\s.:#-]*(\d{5,6})\b")]:
+                m=re.search(pattern,text[j],re.I)
+                if m and not any(r["field"]==field for r in out):
+                    out.append(row(field,m[1].replace(" ","").upper(),lines[j][:2],text[j],origin))
+        if heading is not None and heading<i:
+            for j in range(i+1,min(i+12,len(text))):
+                m=re.match(r"dated?\b\s*:?\s*("+DATE+")",text[j],re.I)
+                if m and day(m[1]):
+                    out.append(indexed(row("auditorReportDate",day(m[1]),lines[j][:2],text[j],origin),30,day(m[1])))
+                    break
+        break
+    return out
 
 def report(lines, origin):
     out=[]
     def put(field,value,loc,raw=None):
-        page,n=loc
-        ref=f"Paragraph {n}" if origin=="word" else f"Page {page}, line {n}"
-        out.append(dict(field=field,label=field,raw=raw or value,value=value,page=page,
-                        location=ref,refs=ref,period=None,unit=None,formula=None,origin=origin))
+        out.append(row(field,value,loc,raw,origin))
     first="\n".join(t for _,_,t in lines[:40])
     board=re.search(r"Extract of Board.s Report",first,re.I) and "_SRN_FORM_" in first
     if board:
@@ -33,6 +78,16 @@ def report(lines, origin):
             field="financialYearEnd" if re.search(r"balance sheet as (?:on|at)",t,re.I) else "periodMention"
             if not any(q["field"]==field and q["value"]==end[1]+"-03-31" for q in out):
                 put(field,end[1]+"-03-31",(p,n),t)
+    office=next(((p,n,t,m) for p,n,t in lines[:40] if (m:=re.match(r"\W*(?:registered|regd\.?) office(?: address)?\s*[:–-]\s*(.{10,200})$",t,re.I))),None)
+    if office:put("registeredOffice",office[3][1].strip(),office[:2],office[2])
+    # A notice can only announce the meeting, and its date often falls on the next line.
+    for i,(p,n,t) in enumerate(lines):
+        m=re.search(r"annual general meeting\b.{0,160}?\b(?:will|shall|to) be held\b.{0,60}?\b("+DATE+")",
+                    " ".join(x for _,_,x in lines[i:i+4]),re.I)
+        if m and re.search("annual general meeting",t,re.I) and day(m[1]):
+            put("agmDate",day(m[1]),(p,n),m[0])
+            out[-1]["warning"]="Planned date from the notice; confirm the meeting was held on it."
+            break
     scaled={p for p,n,t in lines if n<7 and re.search(r"['’]00\b",t)}
     seen=set()
     for p,n,t in lines:

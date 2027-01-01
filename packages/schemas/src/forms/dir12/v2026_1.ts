@@ -13,22 +13,22 @@ export const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const dir12ZodSchema = z.object({
   cin: z
-    .string({ required_error: "CIN is required" })
+    .string({ error: "CIN is required" })
     .trim()
     .regex(CIN_REGEX, "CIN must be a valid 21-character MCA Corporate Identity Number"),
   companyName: z
-    .string({ required_error: "Company name is required" })
+    .string({ error: "Company name is required" })
     .trim()
     .min(2, "Company name must be at least 2 characters"),
   eventType: z.enum(["Appointment", "Cessation", "Change in Designation"], {
-    required_error: "Event type is required",
+    error: "Event type is required",
   }),
   din: z
-    .string({ required_error: "DIN is required" })
+    .string({ error: "DIN is required" })
     .trim()
     .regex(DIN_REGEX, "DIN must be an 8-digit numeric identifier"),
   directorName: z
-    .string({ required_error: "Director full name is required" })
+    .string({ error: "Director full name is required" })
     .trim()
     .min(2, "Director full name is required"),
   designation: z.enum(
@@ -39,14 +39,14 @@ export const dir12ZodSchema = z.object({
       "Additional Director",
       "Nominee Director",
     ],
-    { required_error: "Designation is required" },
+    { error: "Designation is required" },
   ),
   effectiveDate: z
-    .string({ required_error: "Effective date is required" })
+    .string({ error: "Effective date is required" })
     .trim()
     .regex(ISO_DATE_REGEX, "Effective date must be in YYYY-MM-DD format"),
   directorEmail: z
-    .string({ required_error: "Director email is required" })
+    .string({ error: "Director email is required" })
     .trim()
     .email("Director email must be a valid email address"),
 });

@@ -24,7 +24,7 @@ export default defineConfig({
   }],
   server: {
     port: 5173,
-    fs:{deny:[".env",".env.*","*.{crt,pem,key}","**/.git/**","**/.mca-pilot/**","**/backups/**","**/storage/**"]},
+    fs:{deny:[".env",".env.*","*.{crt,pem,key}","**/.git/**","**/.mca-pilot/**","**/.mca-data/**","**/backups/**","**/storage/**"]},
   },
   test: {
     environment: "jsdom",

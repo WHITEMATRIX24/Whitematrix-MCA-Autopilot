@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleSlash, Undo2 } from "lucide-react";
 import {
-  approveCaFiling, fetchCaReview, fetchCompanyDocuments, returnCaFiling,
+  approveCaFiling, fetchCaReview, fetchCompanyDocuments, fetchDocumentPages, returnCaFiling,
   type CaQueueItem, type CaReviewDetail,
 } from "../api/client.js";
 import { FilingFlow } from "../components/ui/FilingFlow.js";
@@ -38,7 +38,9 @@ export function CaFilingPage({ item, token, onChanged, onBack, onHistory }: CaFi
 
   const load = useCallback(async () => {
     try { setDetail(await fetchCaReview(token, { companyId, financialYear })); }
-    catch (err) { setError(err instanceof Error ? err.message : "Could not load this filing."); }
+    catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load this filing.");
+    }
   }, [token, companyId, financialYear]);
   useEffect(() => {
     void load();
@@ -61,20 +63,31 @@ export function CaFilingPage({ item, token, onChanged, onBack, onHistory }: CaFi
     setBusy(false);
   }
 
-  const back = <button className="quiet mb-4" onClick={onBack}><ArrowLeft size={16}/> Back to approvals</button>;
-  if (!detail) return <div className="desk">{back}{error ? <p role="alert">{error}</p> : <p role="status" className="muted">Loading filing…</p>}</div>;
-
-  const submitted = detail.employeeApproval?.snapshot;
+  const submitted = detail?.employeeApproval?.snapshot;
   const all = submitted?.fields ?? [];
   const filled = all.filter((f) => f.selectedValue);
-  const search = query.trim().toLowerCase();
-  const visible = (showBlank ? all : filled).filter((f) => !search || `${f.id} ${f.label} ${f.selectedValue ?? ""}`.toLowerCase().includes(search));
-  const sections = [...new Set(visible.map((f) => f.section))];
   const selected = all.find((f) => f.id === selectedId) ?? filled.find((f) => f.candidates.length) ?? filled[0];
   const source = selected?.candidates[0];
   const doc = documents.find((d) => d.id === source?.sourceDocumentId);
+  const textOnly = doc && !(doc.fileType === "pdf" && doc.objectUrl) ? doc : undefined;
+  const [text, setText] = useState<{ id: string; pages: DocumentRecord["pages"] }>();
+  useEffect(() => {
+    if (!textOnly) return;
+    const controller = new AbortController();
+    fetchDocumentPages(token, textOnly, controller.signal).then((pages) => setText({ id: textOnly.id, pages }))
+      .catch(() => { if (!controller.signal.aborted) setSourceError("The text of this document could not be loaded. Reopen this filing to try again."); });
+    return () => controller.abort();
+  }, [token, textOnly]);
+
+  const back = <button className="quiet mb-4" onClick={onBack}><ArrowLeft size={16}/> Back to approvals</button>;
+  if (!detail) return <div className="desk">{back}{error ? <p role="alert">{error}</p> : <p role="status" className="muted">Loading filing…</p>}</div>;
+
+  const search = query.trim().toLowerCase();
+  const visible = (showBlank ? all : filled).filter((f) => !search || `${f.id} ${f.label} ${f.selectedValue ?? ""}`.toLowerCase().includes(search));
+  const sections = [...new Set(visible.map((f) => f.section))];
   const pageNumber = source?.sourcePage ?? 1;
-  const page = doc?.pages.find((p) => p.pageNumber === pageNumber) ?? doc?.pages[0];
+  const pages = text && text.id === doc?.id ? text.pages : doc?.pages;
+  const page = pages?.find((p) => p.pageNumber === pageNumber) ?? pages?.[0];
   const found = source?.value ? [source.value, Number(source.value).toLocaleString("en-IN")] : [];
 
   const waiting = detail.status === "awaiting_ca_approval";
@@ -129,8 +142,9 @@ export function CaFilingPage({ item, token, onChanged, onBack, onHistory }: CaFi
         <div className="pane-body source" key={`${doc?.id}-${pageNumber}`}>
           {sourceError ? <p role="alert" className="p-5">{sourceError}</p>
             : !doc ? <p className="muted p-5">{selected ? "This value has no source document. The employee entered it by hand, or the file was removed." : "Select a value to see where it came from."}</p>
-            : doc.fileType === "pdf" && doc.objectUrl ? <OriginalPdf url={doc.objectUrl} token={token} page={pageNumber} zoom={100}/>
-            : <div className="sheet">{page?.lines.map((text, i) => <p key={i} className={found.some((v) => text.endsWith(v)) ? "found" : ""}>{text}</p>)}</div>}
+            : !textOnly && doc.objectUrl ? <OriginalPdf url={doc.objectUrl} token={token} page={pageNumber} zoom={100}/>
+            : !page ? <p role="status" className="muted p-5">{text?.id === doc.id ? "No text was read from this document." : "Opening the document…"}</p>
+            : <div className="sheet">{page.lines.map((text, i) => <p key={i} className={found.some((v) => text.endsWith(v)) ? "found" : ""}>{text}</p>)}</div>}
         </div>
         {source && source.value !== selected?.selectedValue && <p className="p-4">The document says {source.value}. The employee submitted {selected?.selectedValue ?? "a blank"}.</p>}
       </section>

@@ -1,4 +1,4 @@
-const CONTENT_VERSION = "0.1.4";
+export const CONTENT_VERSION = "0.2.0";
 const RELOAD_HELP = "Chrome has not loaded the updated extension permissions. Open chrome://extensions, reload WhiteMatrix MCA Autopilot, then refresh the MCA form.";
 
 export async function connectContentScript(api: typeof chrome, tabId: number, expectedPath: string) {
@@ -17,6 +17,8 @@ export async function connectContentScript(api: typeof chrome, tabId: number, ex
     }
     ping = await probe();
   }
+  // Chrome keeps running the old script in open pages until the extension itself is reloaded.
+  if (ping?.ok && ping.version !== CONTENT_VERSION) throw new Error("An older version is still running on this page. Open chrome://extensions, press reload on this extension, then refresh the MCA form.");
   if (!valid(ping)) throw new Error("The form did not respond to the updated extension. Refresh the form and try again.");
   if (!Number.isInteger(ping.controls) || ping.controls < 1) throw new Error("The extension is connected, but the form controls are not ready. Wait for the form to load and try again.");
   return ping;

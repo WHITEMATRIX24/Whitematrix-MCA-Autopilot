@@ -128,7 +128,9 @@ describe("AOC-4 564-Field Coverage Service & API", () => {
     const unauthorizedCompany = await request(app)
       .get(`/api/v1/companies/${company.id}/aoc-coverage?financialYear=2025-26`)
       .set("Authorization", `Bearer ${token}`);
-    expect(unauthorizedCompany.status).toBe(404);
-    expect(unauthorizedCompany.body).toEqual({error:"Resource unavailable."});
+    // Without a database the server cannot check access, so it must refuse rather than let the request through.
+    const [status, error] = process.env.MCA_TEMP_DB === "yes" ? [404, "Resource unavailable."] : [503, "The server can't reach its database. Try again shortly."];
+    expect(unauthorizedCompany.status).toBe(status);
+    expect(unauthorizedCompany.body).toEqual({ error });
   });
 });

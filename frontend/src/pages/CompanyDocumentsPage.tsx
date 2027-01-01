@@ -15,7 +15,8 @@ interface CompanyDocumentsPageProps {
   onSelectCompany: (companyId: string) => void;
   documents: DocumentRecord[];
   onCreateCompany: (payload: CreateCompanyInput) => Promise<void>;
-  onUploadDocument: (file: File, docType: string) => Promise<void>;
+  /** Resolves once the server has the file; `read` then follows it until it has been read. */
+  onUploadDocument: (file: File, docType: string) => Promise<{ read: () => Promise<void> }>;
   onTriggerExtraction: (documentId: string) => void;
   onRemoveDocument?: (id:string)=>Promise<void>;
   onOpenInReview: (documentId: string) => void;
@@ -92,10 +93,15 @@ export function CompanyDocumentsPage({
       return;
     }
     const failures:string[] = [];
+    const failed = (file: File, err: unknown) => failures.push(file.name + " — " + (err instanceof Error ? err.message : "Upload failed"));
+    const sent: Array<{ file: File; read: () => Promise<void> }> = [];
     for (const [index,file] of batch.entries()) {
-      setQueueNote("Processing " + (index+1) + " of " + batch.length + " · " + file.name);
-      try { await onUploadDocument(file, docType); }
-      catch (err) { failures.push(file.name + " — " + (err instanceof Error ? err.message : "Upload failed")); }
+      setQueueNote(`Uploading ${index+1} of ${batch.length} · ${file.name}. Keep this page open.`);
+      try { sent.push({ file, ...(await onUploadDocument(file, docType)) }); } catch (err) { failed(file, err); }
+    }
+    for (const [index,{file,read}] of sent.entries()) {
+      setQueueNote(`Reading ${index+1} of ${sent.length} · ${file.name}. You can leave this page.`);
+      try { await read(); } catch (err) { failed(file, err); }
     }
     setQueueNote("");
     setUploadError(failures.length ? failures.join(" · ") : null);

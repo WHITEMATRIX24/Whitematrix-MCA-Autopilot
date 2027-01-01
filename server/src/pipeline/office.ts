@@ -22,7 +22,11 @@ export function readOffice(buffer: Buffer, type: "docx" | "xlsx"): OcrResult {
   const list = (v: any): any[] => v == null ? [] : Array.isArray(v) ? v : [v];
   function text(node: any): string {
     if (node == null) return "";
-    if (typeof node !== "object") return String(node).replaceAll("&amp;", "&");
+    if (typeof node !== "object") return String(node).replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos));/gi, (all, dec, hex, name) => {
+      if (name) return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[name as string] ?? all;
+      const code = dec ? Number(dec) : parseInt(hex, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+    });
     if (Array.isArray(node)) return node.map(text).join("");
     return text(node.t ?? node.r ?? node["#text"] ?? "");
   }

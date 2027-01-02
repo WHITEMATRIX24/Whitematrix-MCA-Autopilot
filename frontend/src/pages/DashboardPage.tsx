@@ -45,7 +45,7 @@ export function DashboardPage({ documents, fields, filing, onNavigate, onReview,
         <div className="track" role="progressbar" aria-label="Verification" aria-valuenow={progress}>
           <div style={{width:progress+"%"}}/>
         </div>
-        <button className="review-link" onClick={()=>onNavigate(fields.length?"extraction":"documents")}>
+        <button className="review-link" onClick={()=>onNavigate(fields.length?"employee_review":"documents")}>
           {fields.length?"Open review":"Add documents"} <ArrowRight size={16}/>
         </button>
       </div>

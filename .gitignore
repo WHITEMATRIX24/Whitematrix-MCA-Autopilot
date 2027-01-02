@@ -103,3 +103,6 @@ Thumbs.db
 
 # Private database and uploads of the real app
 .mca-data/
+
+# Private notes, kept on this computer only
+/HANDOVER.md

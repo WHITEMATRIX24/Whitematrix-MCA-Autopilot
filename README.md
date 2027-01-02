@@ -2,7 +2,7 @@
 
 MCA Autopilot reads a company's year-end documents, prepares its AOC-4 filing for an employee to check and a CA to approve, and then fills the form on the MCA portal through a Chrome extension. You still sign in to MCA, attach, sign and submit yourself.
 
-**[ARCHITECTURE.md](ARCHITECTURE.md)** explains how the parts connect, every page and API route, and who can do what. **[HANDOVER.md](HANDOVER.md)** covers running it day to day: accounts, backups, updates, problems and what is not finished.
+**[ARCHITECTURE.md](ARCHITECTURE.md)** explains how the parts connect, every page and API route, and who can do what.
 
 ## Repository
 

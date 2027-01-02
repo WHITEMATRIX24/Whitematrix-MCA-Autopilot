@@ -218,12 +218,12 @@ export function runValidationEngine(params: {
   }
 
   const pickOne = (keys: string[], invIds: number[] = []) => {
-    const matches: MappingCandidateInput[] = [];
-    for (const k of keys) matches.push(...(byKey.get(k) ?? []));
-    for (const id of invIds) matches.push(...(byInv.get(id) ?? []));
-    const unique = [...new Set(matches.map((m) => m.value!.trim()))];
+    const matches = new Set<MappingCandidateInput>();
+    for (const k of keys) for (const candidate of byKey.get(k) ?? []) matches.add(candidate);
+    for (const id of invIds) for (const candidate of byInv.get(id) ?? []) matches.add(candidate);
+    const unique = [...new Set([...matches].map((m) => m.value!.trim()))];
     if (unique.length === 1) {
-      return { value: unique[0], refs: matches.map(toEvidenceRef) };
+      return { value: unique[0], refs: [...matches].map(toEvidenceRef) };
     }
     return null;
   };
@@ -717,7 +717,14 @@ export function runValidationEngine(params: {
   }
 
   // Director DIN validation
-  const din = pickOne(["directorDin"]);
+  // The declaration identifies the filing signatory. Generic DINs in the
+  // financial statements and Board report may identify different directors.
+  const reviewedDin = currentCandidates.find((c) =>
+    c.fieldKey === "directorDin" && c.method === "manual" && c.reviewStatus === "edited",
+  );
+  const din = reviewedDin
+    ? { value: reviewedDin.value!.trim(), refs: [toEvidenceRef(reviewedDin)] }
+    : byInv.has(407) ? pickOne([], [407]) : pickOne(["directorDin"]);
   if (!din) {
     issues.push(
       makeIssue({
@@ -726,6 +733,7 @@ export function runValidationEngine(params: {
         category: "statutory",
         severity: "missing_mandatory",
         affectedFieldKey: "directorDin",
+        inventoryId: 407,
         sourceEvidence: [],
         extractedValue: null,
         expectedRelationship: "8-digit signatory Director DIN required",
@@ -743,6 +751,7 @@ export function runValidationEngine(params: {
         category: "statutory",
         severity: "blocking_error",
         affectedFieldKey: "directorDin",
+        inventoryId: 407,
         sourceEvidence: din.refs,
         extractedValue: din.value,
         expectedRelationship: "DIN must be exactly 8 digits",
@@ -882,7 +891,7 @@ export function runValidationEngine(params: {
   for (const [key, invId, label] of [
     ["auditorOpinion", 414, "Auditor opinion"],
     ["employeeDisclosure", 551, "Employee disclosure"],
-    ["serviceCode", undefined, "Main activity / NIC service code"],
+    ["serviceCode", 393, "Highest-turnover product or service code (ITC/NPCS)"],
   ] as const) {
     if (!pickOne([key], invId ? [invId] : [])) {
       issues.push(
@@ -959,7 +968,7 @@ export function runValidationEngine(params: {
   checkConditional(
     "STAT-COND-CONSOL",
     "consolidatedRequired",
-    undefined,
+    61,
     (v) => /^yes$/i.test(v),
     "Consolidated financial statements attachment required (AOC-4 CFS)",
     "Attach audited Consolidated Financial Statements and verify subsidiary details.",

@@ -74,6 +74,29 @@ describe("Phase 6 — Deterministic Financial & Statutory Validation Engine", ()
     expect(report.issues.find((i) => i.ruleId === "FIN-BS-001")?.difference).toBe("100000");
   });
 
+  it("uses the filed declaration signatory and mapped service code in validation", () => {
+    const candidate = (fieldKey: string, value: string, inventoryId?: number) => ({
+      fieldKey, value, inventoryId, sourceLocation: "Filed AOC-4", method: "filed-v1",
+    });
+    const candidates = [
+      ...baseValidCandidates().filter((row) =>
+        !["directorDin", "serviceCode", "consolidatedRequired"].includes(row.fieldKey)),
+      candidate("directorDin", "12345678"),
+      candidate("directorDin", "87654321"),
+      candidate("inventory393", "99821301", 393),
+      candidate("inventory61", "No", 61),
+    ];
+    const params = {companyId: "c-1", companyCin: VALID_CIN, financialYear: "2025-26"};
+    const withoutDeclaration = runValidationEngine({...params,candidates});
+    expect(withoutDeclaration.issues.some((row) => row.ruleId === "STAT-DIR-001")).toBe(true);
+    const report = runValidationEngine({
+      ...params, candidates: [...candidates, candidate("inventory407", "12345678", 407)],
+    });
+    expect(report.issues.map((row) => row.ruleId)).not.toContain("STAT-DIR-001");
+    expect(report.issues.map((row) => row.ruleId)).not.toContain("STAT-DISC-SERVICECODE");
+    expect(report.issues.map((row) => row.ruleId)).not.toContain("STAT-COND-CONSOL");
+  });
+
   it("treats ₹0.50 rounding delta as warning and ₹1.50 as blocking_error", () => {
     const warnRep = runValidationEngine({
       companyId: "c-1",

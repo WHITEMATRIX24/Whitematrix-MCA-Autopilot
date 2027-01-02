@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 import {
-  SAMPLE_TOKEN as token, approveCaFiling, fetchAocMapping, fetchAocValidation, fetchCaQueue, fetchCaReview,
+  SAMPLE_TOKEN as token, approveCaFiling, fetchAocMapping, fetchAocValidation, fetchApprovedFiling, fetchCaQueue, fetchCaReview,
   fetchEmployeeApprovalStatus, fetchLiveCompanies, returnCaFiling, saveEmployeeFieldCorrection, submitEmployeeApproveAll,
 } from "../src/api/client.js";
 
@@ -14,12 +14,14 @@ const submit = (company: string) =>
 it("runs one filing through submit, return, resubmit, approval and invalidation", async () => {
   const company = (await fetchLiveCompanies(token))[0].id;
   const row = async () => (await fetchCaQueue(token)).find((q) => q.companyId === company)!;
+  const approvedFiling = () => fetchApprovedFiling(token, { companyId: company, financialYear: year });
 
   expect((await fetchAocValidation(token, company, year)).approvalBlocked).toBe(true);
   await expect(submit(company)).rejects.toThrow();
   await edit(company, "agmDate", "2026-09-25");
   await submit(company);
   expect((await row()).status).toBe("awaiting_ca_approval");
+  await expect(approvedFiling()).rejects.toThrow("current CA approval");
 
   await returnCaFiling(token, await row(), "Check the AGM date against the notice.");
   expect((await fetchEmployeeApprovalStatus(token, company, year)).latestReturn?.snapshot.remarks).toContain("AGM date");
@@ -30,10 +32,14 @@ it("runs one filing through submit, return, resubmit, approval and invalidation"
   expect(review.employeeApproval?.snapshot.fields?.find((f) => f.id === 32)?.selectedValue).toBe("2026-09-28");
   await approveCaFiling(token, await row(), review.latestRevision);
   expect((await row()).status).toBe("ready_for_filing");
+  const approved = await approvedFiling();
+  expect(approved.revision).toBe((await row()).approvals?.[0].revision);
+  expect(approved.snapshot.fields?.find((f) => f.id === 32)?.selectedValue).toBe("2026-09-28");
 
   await edit(company, "totalAssets", "1");
   const after = await row();
   expect(after.status).not.toBe("ready_for_filing");
+  await expect(approvedFiling()).rejects.toThrow("current CA approval");
   expect(after.approvals?.[0].invalidatedAt).toBeTruthy();
   const kept = (await fetchCaReview(token, after)).approvals?.[0];
   expect(kept?.snapshot?.fields?.find((f) => f.id === 106)?.selectedValue).toBe("12500000");

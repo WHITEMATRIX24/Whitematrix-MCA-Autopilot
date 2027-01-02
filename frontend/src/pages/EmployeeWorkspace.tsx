@@ -1,7 +1,7 @@
 import {ImportAoc,type Identity} from "./ImportAoc.js";
 import {Checks} from "./Checks.js";
 import {Master} from "./Master.js";
-import { BadgeCheck, Building2, ClipboardCheck, FileSearch, FolderOpen, Grid3x3, House, ListChecks, Send, Undo2, Users, CircleAlert, CircleCheck } from "lucide-react";
+import { BadgeCheck, Building2, ClipboardCheck, FolderOpen, House, ListChecks, Undo2, Users, CircleAlert, CircleCheck } from "lucide-react";
 import { useRef, useCallback, useEffect, useState } from "react";
 import { attachmentStatus, getFormMapping, isFinancialYear } from "@mca-autopilot/schemas";
 import {
@@ -51,16 +51,9 @@ const NAV = [
     { id: "master", label: "Company profile", short: "Profile", icon: BadgeCheck },
     { id: "facts", label: "Saved company details", short: "Saved", icon: ClipboardCheck },
   ] },
-  { group: "Documents and extraction", items: [
+  { group: "AOC-4 filing", items: [
     { id: "documents", label: "Upload documents", short: "Documents", icon: FolderOpen },
-    { id: "extraction", label: "Check details", short: "Details", icon: FileSearch },
-  ] },
-  { group: "Mapping and validation", items: [
-    { id: "employee_review", label: "Mapping and validation", short: "Validation", icon: ListChecks },
-    { id: "coverage", label: "564-field coverage", short: "Coverage", icon: Grid3x3 },
-  ] },
-  { group: "Submission", items: [
-    { id: "submit", label: "Submit for CA approval", short: "Submit", icon: Send },
+    { id: "employee_review", label: "Review filing", short: "Review", icon: ListChecks },
   ] },
 ] satisfies NavGroup<AppScreen>[];
 const ACCOUNTS: NavGroup<AppScreen> = { group: "People", items: [{ id: "accounts", label: "Accounts", short: "Accounts", icon: Users }] };
@@ -205,6 +198,23 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
     return () => clearInterval(timer);
   }, [reading, liveToken, selectedCompanyId, refreshLiveCompanyData]);
 
+  useEffect(() => {
+    if (activeScreen !== "dashboard" || !liveToken || !selectedCompanyId || !isFinancialYear(financialYear)) return;
+    let active = true;
+    const refreshStatus = async () => {
+      const status = await fetchEmployeeApprovalStatus(liveToken, selectedCompanyId, financialYear).catch(() => null);
+      if (active && status) setApproval(status);
+    };
+    void refreshStatus();
+    const timer = window.setInterval(() => void refreshStatus(), 10_000);
+    window.addEventListener("focus", refreshStatus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshStatus);
+    };
+  }, [activeScreen, liveToken, selectedCompanyId, financialYear]);
+
   async function handleCreateCompany(payload: CreateCompanyInput) {
     setLiveError(null);
     setStatusNotice(null);
@@ -248,7 +258,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
     setFields([]);setDocuments([]);setFacts([]);setActiveDocumentId(null);
     setSelectedCompanyId(company.id);setFinancialYear(data.year);
     await (await handleUploadDocument(file,"previous_roc_filing",company.id,data.year)).read();
-    if(activeTarget.current.company===company.id&&activeTarget.current.year===data.year)navigate("extraction");
+    if(activeTarget.current.company===company.id&&activeTarget.current.year===data.year)navigate("employee_review");
   }
   async function handleUploadDocument(file: File, docType: string, companyId=selectedCompanyId,year=financialYear) {
     if (!liveToken || !companyId) throw new Error("Select a company before uploading.");
@@ -414,7 +424,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
         active={activeScreen}
         onNavigate={navigate}
         home={() => navigate("dashboard")}
-        badges={{ extraction: awaitingReviewCount, accounts: requests }}
+        badges={{ accounts: requests }}
       />
 
       <div className="flex flex-1 flex-col min-w-0 min-h-0">
@@ -423,7 +433,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
           toggleLight={toggleLight}
           conflicts={conflictCount}
           pending={awaitingReviewCount}
-          openReview={()=>navigate("extraction")}
+          openReview={()=>navigate("employee_review")}
           filing={targetForm}
           changeFiling={form=>{setFields([]);setFinancialYear("");setTargetForm(form)}}
           companies={companies}
@@ -446,10 +456,14 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
               documents={documents.filter(d=>d.companyId===selectedCompanyId)}
               fields={fields.filter(f=>f.candidates.length||f.verifiedValue)}
               filing={targetForm}
-              onReview={id=>{setActiveDocumentId(id);navigate("extraction")}}
+              onReview={id=>{setActiveDocumentId(id);navigate("employee_review")}}
               onNavigate={navigate}
             >{approval && <section className="ledger p-5 mb-5">
               <FilingFlow status={approval.status} />
+              {approval.status === "ready_for_filing" && <div className="mt-4 flex flex-wrap items-center gap-3">
+                <CircleCheck size={17} /><p className="flex-1 min-w-52"><strong>Approved by the CA.</strong> The approved values are ready to use.</p>
+                <button className="action" onClick={()=>navigate("employee_review")}>Open approved filing</button>
+              </div>}
               {approval.status === "returned_for_correction" && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3">
                 <Undo2 size={17}/><p className="flex-1 min-w-52"><strong>Returned by the CA.</strong> {approval.latestReturn?.snapshot.remarks}</p>
                 <button className="action" onClick={()=>navigate("employee_review")}>Fix and submit again</button>
@@ -506,9 +520,9 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
               onTriggerExtraction={handleTriggerExtraction}
               onOpenInReview={(docId) => {
                 setActiveDocumentId(docId);
-                navigate("extraction");
+                navigate("employee_review");
               }}
-              onProceedToExtraction={() => navigate("extraction")}
+              onProceedToExtraction={() => navigate("employee_review")}
             >{yearPanel}</CompanyDocumentsPage>
           )}
 
@@ -542,8 +556,8 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
           {activeScreen==="master" && (liveToken && selectedCompanyId ? <Master key={selectedCompanyId} company={selectedCompanyId} token={liveToken} role={session.role ?? "ca_associate"} select={year=>{setFields([]);setFinancialYear(year);navigate("documents")}}/> : <p className="ledger muted p-8 text-center">Select or add a company under Select company.</p>)}
           {(activeScreen === "employee_review" || activeScreen === "submit") && (
             <EmployeeReviewPage
-              view={activeScreen === "submit" ? "submit" : "validation"}
-              onChangeView={(view) => navigate(view === "submit" ? "submit" : "employee_review")}
+              key={`${selectedCompanyId}/${financialYear}`}
+              onOpenDocuments={() => navigate("documents")}
               token={liveToken}
               company={companies.find((c) => c.id === selectedCompanyId) ?? null}
               financialYear={financialYear}

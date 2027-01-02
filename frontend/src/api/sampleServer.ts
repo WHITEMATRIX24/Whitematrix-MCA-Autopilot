@@ -175,7 +175,7 @@ function record(c: Company, f: Filing, trigger: Check["trigger"], actor: string,
 function snapshot(c: Company, f: Filing, check: Check): CaSnapshot {
   const saved = new Map(check.fields?.map((x) => [x.id, x]));
   return {
-    companyName: c.name, companyCin: c.cin, financialYear: f.year, actorEmail: check.actor, approvedAt: check.createdAt, notes: check.notes,
+    companyName: c.name, companyCin: c.cin, financialYear: f.year, formVersion: "sample", actorEmail: check.actor, approvedAt: check.createdAt, notes: check.notes,
     corrections: [...saved.values()].filter((x) => x.status === "approved").map((x) => ({ fieldKey: x.label, verifiedValue: x.selectedValue })),
     validationIssues: check.issues,
     fields: fields.map(({ id, section, field }) => saved.get(id) ??
@@ -354,6 +354,13 @@ function handle(list: Company[], method: string, url: URL, body: Record<string, 
         latestReturn: back ? { snapshot: { remarks: back.remarks } } : null,
         history: f.checks.map(({ id, revision, trigger, createdAt }) => ({ id, revision, trigger, createdAt })),
       };
+    }
+    case "approved-filing-snapshot": {
+      const approval = f.checks.find((x) => x.trigger === "ca_final_approval");
+      if (f.status !== "ready_for_filing" || f.changed || !approval) {
+        throw new Refused("This filing does not have a current CA approval.");
+      }
+      return { filingId: f.id, status: f.status, revision: approval.revision, snapshot: snapshot(c, f, approval) };
     }
     case "ca-final-approve-all": {
       if (f.status !== "awaiting_ca_approval") throw new Refused("This filing is not waiting for approval.");

@@ -73,7 +73,7 @@ Filing status: `draft` → `in_review` → `awaiting_ca_approval` → `ready_for
 | Propose company profile changes | Yes | Yes | No | No |
 | Verify company profile changes | No | Yes | No | No |
 | Share a company, final approval | No | Yes | Yes | No |
-| Approve account requests | No | No | Yes | No |
+| Approve, add, reset and block accounts | No | No | Yes | No |
 
 - Whoever adds a company has access to it. Others are added under **Company profile > Company access**.
 - Nobody can give final approval to a filing they submitted. The Submit page warns when nobody else could approve it.
@@ -89,7 +89,8 @@ Filing status: `draft` → `in_review` → `awaiting_ca_approval` → `ready_for
 | --- | --- |
 | `/employee/login`, `/ca/login` | `LoginPage.tsx`, including Create Account |
 | `/employee/dashboard` | `DashboardPage.tsx` |
-| `/employee/companies` | `CompanyStartPage.tsx`, plus account requests for an admin |
+| `/employee/companies` | `CompanyStartPage.tsx` |
+| `/employee/accounts` | `AccountsPage.tsx`, administrators only |
 | `/employee/company-profile` | `Master.tsx` |
 | `/employee/company-facts` | `CompanyFactsPage.tsx` |
 | `/employee/documents` | `CompanyDocumentsPage.tsx` |
@@ -109,8 +110,9 @@ All start with `/api/v1`. Every route except health, register and login needs a 
 | --- | --- | --- |
 | `GET /health` | Website | `health.ts` |
 | `POST /auth/login` | Website, extension | `auth.ts` |
-| `POST /auth/register` | Create Account. Closed unless `ALLOW_ACCOUNT_REQUESTS=true` | `auth.ts` |
-| `GET /auth/pending-users`, `POST /auth/pending-users/:id/approve` | Account requests | `auth.ts` |
+| `GET /auth/setup` | Whether the next account becomes the administrator: only when there is none, and only for a browser on the server's own computer | `auth.ts` |
+| `POST /auth/register` | Create Account. Makes the first administrator, or a request that waits for approval. `ALLOW_ACCOUNT_REQUESTS=false` closes it | `auth.ts` |
+| `GET`, `POST /auth/accounts` and `POST /auth/accounts/:id/approve`, `/password`, `/active` | The Accounts page, administrators only | `auth.ts` |
 | `GET /companies` | Website, extension | `companies.ts` |
 | `POST /companies`, `POST /companies/:id/archive` | Select company | `companies.ts` |
 | `GET`, `POST /companies/:id/master` | Company profile, financial years, sharing | `master.ts` |

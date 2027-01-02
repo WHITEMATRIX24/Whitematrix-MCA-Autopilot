@@ -31,6 +31,7 @@ export const EMPLOYEE_SCREENS: ReadonlyArray<readonly [slug: string, screen: App
   ["validation", "employee_review", "Mapping and validation"],
   ["coverage", "coverage", "564-field coverage"],
   ["submit", "submit", "Submit for CA approval"],
+  ["accounts", "accounts", "Accounts"],
 ];
 
 export const employeePath = (screen: AppScreen) =>
@@ -45,7 +46,7 @@ export function resolveRoute(requested: string, session: Session | null): string
     area === session.workspace &&
     extra === undefined &&
     (area === "employee"
-      ? id === undefined && EMPLOYEE_SCREENS.some(([slug]) => slug === page)
+      ? id === undefined && EMPLOYEE_SCREENS.some(([slug]) => slug === page) && (page !== "accounts" || session.role === "admin")
       : page === "approvals" || (page === "history" && id === undefined));
   return known ? path : LANDING[session.workspace];
 }

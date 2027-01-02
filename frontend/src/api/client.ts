@@ -37,8 +37,13 @@ export async function fetchOfficeToken(email: string, password: string): Promise
   return data;
 }
 
-export const requestAccount = async (fullName: string, email: string, password: string): Promise<string> =>
-  (await authRequest("/auth/register", { email, password, fullName }, "Unable to send the request.")).message;
+/** `active` means the account can sign in already: it is the first one, so it runs the app. */
+export const requestAccount = (account: { fullName: string; email: string; password: string; role: string }): Promise<{ active: boolean; message: string }> =>
+  authRequest("/auth/register", account, "Unable to send the request.");
+
+/** True while the app has no administrator and this browser is on the computer that runs it. */
+export const needsFirstAccount = async (): Promise<boolean> =>
+  request(`${API_BASE}/auth/setup`).then(async (res) => res.ok && (await res.json()).firstAccount === true, () => false);
 
 export interface HealthStatusResponse {
   status: "ok" | "degraded";
@@ -441,14 +446,26 @@ export async function removeCompanyDocument(token:string, companyId:string, docu
   if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error ?? "Could not remove document.");
 }
 
-export async function listPendingUsers(token:string):Promise<{id:string;email:string;fullName:string}[]>{
- const r=await request(API_BASE+"/auth/pending-users",{headers:{Authorization:"Bearer "+token}});
- const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load accounts.");return d.users;
+export interface AccountRecord {
+  id: string; email: string; fullName: string; role: string; isActive: boolean;
+  /** Asked for an account on the login page and has had no answer yet. */
+  waiting: boolean;
 }
-export async function approvePendingUser(token:string,id:string){
- const r=await request(API_BASE+"/auth/pending-users/"+encodeURIComponent(id)+"/approve",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({verifiedFirmMember:true})});
- const d=await r.json();if(!r.ok)throw new Error(d.error||"Approval failed.");
+async function accountCall(token: string, path: string, body?: object) {
+  const res = await request(`${API_BASE}/auth/accounts${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(body && { "Content-Type": "application/json" }) },
+    body: body && JSON.stringify(body),
+  }).catch(() => { throw new Error("The server can't be reached. Check that it is running, then try again."); });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "No change was made.");
+  return data;
 }
+export const listAccounts = async (token: string): Promise<AccountRecord[]> => (await accountCall(token, "")).accounts;
+export const createAccount = (token: string, account: { fullName: string; email: string; role: string; password: string }) => accountCall(token, "", account);
+export const approveAccount = (token: string, id: string, role: string) => accountCall(token, `/${id}/approve`, { role, verifiedFirmMember: true });
+export const setAccountPassword = (token: string, id: string, password: string) => accountCall(token, `/${id}/password`, { password });
+export const setAccountActive = (token: string, id: string, isActive: boolean) => accountCall(token, `/${id}/active`, { isActive });
 
 export type AocPopulationMethod =
   | "document_extraction"

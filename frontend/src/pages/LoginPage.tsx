@@ -30,6 +30,8 @@ export interface LoginPageProps {
   notice?: string;
   /** What people sign in with. */
   usernameLabel?: string;
+  /** The next account created runs the app and can sign in at once, so the page opens on Create Account. */
+  firstAccount?: boolean;
   onRoleChange?: (role: AccountRole) => void;
   onLogin?: (payload: LoginPayload) => void | Promise<void>;
   /** Return a message to show it when the request is accepted. */
@@ -855,6 +857,7 @@ export function LoginPage({
   defaultMode = "login",
   notice,
   usernameLabel = "Username",
+  firstAccount = false,
   onRoleChange,
   onLogin,
   onCreateAccount,
@@ -923,6 +926,10 @@ export function LoginPage({
   useEffect(() => {
     setRole(defaultRole);
   }, [defaultRole]);
+
+  useEffect(() => {
+    if (firstAccount) switchMode("signup");
+  }, [firstAccount]);
 
   function triggerShake() {
     setShaking(false);
@@ -1104,8 +1111,8 @@ export function LoginPage({
         usernameRef.current?.focus();
         return;
       }
-      if (password.length < 6) {
-        setStatus({ kind: "err", text: "Password must be at least 6 characters.", field: "password" });
+      if (password.length < 12) {
+        setStatus({ kind: "err", text: "Password must be at least 12 characters.", field: "password" });
         triggerShake();
         passwordRef.current?.focus();
         return;
@@ -1198,13 +1205,13 @@ export function LoginPage({
   const buttonText =
     phase === "submitting"
       ? mode === "signup"
-        ? "Creating"
+        ? firstAccount ? "Creating" : "Sending"
         : mode === "forgot" && forgotStep === "email"
           ? "Sending"
           : "Verifying"
       : phase === "success"
         ? mode === "signup"
-          ? "Created"
+          ? firstAccount ? "Created" : "Sent"
           : mode === "forgot"
             ? "Verified"
             : "Success"
@@ -1303,7 +1310,7 @@ export function LoginPage({
 
           <form onSubmit={handleSubmit} onInput={() => status?.field && setStatus(null)} noValidate>
             <AnimatePresence initial={false}>
-              {mode !== "forgot" && (
+              {mode !== "forgot" && !(firstAccount && mode === "signup") && (
                 <Reveal key="role">
                   <div className="wm-role-section">
                     <div className="wm-role-toggle" role="radiogroup" aria-label="Account role" data-role={role}>

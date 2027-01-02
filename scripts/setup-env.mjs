@@ -13,7 +13,7 @@ JWT_SECRET=${randomBytes(32).toString("hex")}
 LOCAL_STORAGE_PATH="${data}/files"
 CLAMSCAN_PATH="${clamscan}"
 REQUIRE_REAL_AUTH=true
-ALLOW_ACCOUNT_REQUESTS=false
+ALLOW_ACCOUNT_REQUESTS=true
 `;
 try {
   writeFileSync(new URL("../server/.env", import.meta.url), contents, { flag: "wx", mode: 0o600 });

@@ -12,10 +12,10 @@ try {
   } else if (!email || !["reset", "activate", "deactivate"].includes(action ?? "")) {
     throw new Error("Usage: npm run account -- list | reset EMAIL | activate EMAIL | deactivate EMAIL");
   } else if (action === "reset") {
-    await resetPassword(email, await secret());
+    await resetPassword({ email }, await secret());
     console.log("Password changed. Open sessions have ended:", email);
   } else {
-    await setAccountActive(email, action === "activate");
+    await setAccountActive({ email }, action === "activate");
     console.log(`Account ${action}d:`, email);
   }
 } catch (error) { console.error(error instanceof Error ? error.message : "No change was made."); process.exitCode = 1; }

@@ -9,8 +9,8 @@ Do **not** expose the development server externally.
 1. Choose a hosting provider and an HTTPS domain for the office deployment.
 2. Configure a dedicated PostgreSQL database, document storage, backup/restore, production JWT secret, restricted CORS, real malware scanning and HTTPS reverse proxy.
 3. Review and apply migrations only against the intended database.
-4. Provision real staff accounts privately; in server/ run:
-   npm run provision:user -- staff@example.com ca_associate Full Name
+4. Create the administrator privately, because a hosted site never offers it. Add everyone else on the website under Accounts. In server/ run:
+   npm run provision:user -- admin@example.com admin Full Name
    The password is entered in the terminal without echo; there is no default account.
 5. Build the extension from extension/ with:
    VITE_API_BASE=https://YOUR-OFFICE-DOMAIN/api/v1 npm run build -- --mode office

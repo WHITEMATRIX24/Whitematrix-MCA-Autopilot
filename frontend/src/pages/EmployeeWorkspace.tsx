@@ -1,7 +1,7 @@
 import {ImportAoc,type Identity} from "./ImportAoc.js";
 import {Checks} from "./Checks.js";
 import {Master} from "./Master.js";
-import { BadgeCheck, Building2, ClipboardCheck, FileSearch, FolderOpen, Grid3x3, House, ListChecks, Send, Undo2, CircleAlert, CircleCheck } from "lucide-react";
+import { BadgeCheck, Building2, ClipboardCheck, FileSearch, FolderOpen, Grid3x3, House, ListChecks, Send, Undo2, Users, CircleAlert, CircleCheck } from "lucide-react";
 import { useRef, useCallback, useEffect, useState } from "react";
 import { attachmentStatus, getFormMapping, isFinancialYear } from "@mca-autopilot/schemas";
 import {
@@ -21,10 +21,11 @@ import {
   SAMPLE_TOKEN,
   type EmployeeApprovalStatus,
   type CreateCompanyInput,
+  listAccounts,
 } from "../api/client.js";
 import { Sidebar, type NavGroup } from "../components/layout/Sidebar.js";
 import { Topbar } from "../components/layout/Topbar.js";
-import { AccountRequests } from "../components/companies/AccountRequests.js";
+import { AccountsPage } from "./AccountsPage.js";
 import { PageTransition } from "../components/layout/PageTransition.js";
 import { FilingFlow } from "../components/ui/FilingFlow.js";
 import { EMPLOYEE_SCREENS, employeePath, type Session } from "../routes.js";
@@ -62,6 +63,7 @@ const NAV = [
     { id: "submit", label: "Submit for CA approval", short: "Submit", icon: Send },
   ] },
 ] satisfies NavGroup<AppScreen>[];
+const ACCOUNTS: NavGroup<AppScreen> = { group: "People", items: [{ id: "accounts", label: "Accounts", short: "Accounts", icon: Users }] };
 
 const pilot = import.meta.env.VITE_PILOT === "true";
 const LAST = "mca-employee-filing";
@@ -81,6 +83,12 @@ interface EmployeeWorkspaceProps {
 export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSignOut }: EmployeeWorkspaceProps) {
   const sample = session.accessToken === SAMPLE_TOKEN;
   const activeScreen = EMPLOYEE_SCREENS.find(([slug]) => path === `/employee/${slug}`)![1];
+  const admin = session.role === "admin";
+  const [requests, setRequests] = useState(0);
+  // The menu shows an administrator how many account requests are waiting. The Accounts page reports any problem.
+  useEffect(() => {
+    if (admin) listAccounts(session.accessToken).then((all) => setRequests(all.filter((a) => a.waiting).length), () => {});
+  }, [admin, session.accessToken]);
   const [approval, setApproval] = useState<EmployeeApprovalStatus | null>(null);
   const [reviewFilter,setReviewFilter] = useState<ReviewFilter>("all");
   const [liveApiConnected, setLiveApiConnected] = useState(false);
@@ -402,11 +410,11 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
     <div data-theme={light?"light":"dark"} className="workspace flex h-dvh overflow-hidden">
       <Sidebar
         label="Employee workspace"
-        groups={NAV}
+        groups={admin ? [...NAV, ACCOUNTS] : NAV}
         active={activeScreen}
         onNavigate={navigate}
         home={() => navigate("dashboard")}
-        badges={{ extraction: awaitingReviewCount }}
+        badges={{ extraction: awaitingReviewCount, accounts: requests }}
       />
 
       <div className="flex flex-1 flex-col min-w-0 min-h-0">
@@ -484,7 +492,7 @@ export function EmployeeWorkspace({ session, path, go, light, toggleLight, onSig
               }}
             />
           )}
-          {activeScreen === "select" && session.role === "admin" && liveToken && <AccountRequests token={liveToken}/>}
+          {activeScreen === "accounts" && <AccountsPage token={session.accessToken} email={session.name.trim().toLowerCase()} onWaiting={setRequests}/>}
           {activeScreen === "documents" && (
             <CompanyDocumentsPage
               companies={companies}

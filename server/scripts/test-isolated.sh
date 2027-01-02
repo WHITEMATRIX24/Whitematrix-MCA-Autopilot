@@ -13,4 +13,5 @@ export LOCAL_STORAGE_PATH="$work/files" MCA_TEMP_DB=yes
 for migration in prisma/migrations/*/migration.sql; do
   psql -h "$work" -p 55487 -U mcatest -d postgres -v ON_ERROR_STOP=1 -q -f "$migration"
 done
-npm test
+# One file at a time: the account tests change who is an administrator.
+npm test -- --no-file-parallelism

@@ -38,28 +38,27 @@ backend/.venv/bin/python -m pip install -r backend/requirements-extraction.txt
 npm start
 ```
 
-This runs the database, the server and the site at http://localhost:5173 together. Ctrl+C stops all three. The first run writes `server/.env` with its own secret. The data stays on this computer in `.mca-data/`, which Git ignores. Back it up as described in [HANDOVER.md](HANDOVER.md).
+This runs the database, the server and the site at http://localhost:5173 together. Ctrl+C stops all three. The first run writes `server/.env` with its own secret. The data stays on this computer in `.mca-data/`, which Git ignores. To back it up, stop the app, then copy `.mca-data/` and `server/.env` to encrypted storage.
 
-1. While the app runs, create at least two accounts from a second terminal, because nobody can approve a filing they submitted. Each command asks for a password:
+1. Open the site on the computer that runs it. While there is no administrator, it opens on **Create Account**, and the first account becomes the administrator. Everyone else then gets an account in one of two ways:
+   - They use **Create Account** on the login page and choose Employee or CA. The administrator confirms who they are and approves them under **Accounts**.
+   - The administrator adds them under **Accounts > Add account**.
 
-   ```bash
-   npm --workspace=@mca-autopilot/server run provision:user -- ca@example.com ca_partner CA Name
-   ```
-
-   ```bash
-   npm --workspace=@mca-autopilot/server run provision:user -- staff@example.com ca_associate Staff Name
-   ```
-
+   A filing needs at least two people, because nobody can approve a filing they submitted.
 2. Give both people access to the company. Whoever adds a company has access already. A CA with access, or an `admin`, adds others on the Employee side under **Company profile > Company access**.
 3. The employee uploads the documents, checks the values and uses **Submit for CA approval**. The CA signs in on the CA side and approves or returns the filing. The Chrome extension can then fill it on the MCA portal.
 
-Employees (`ca_associate`) open the Employee side only. CAs (`ca_partner`) and admins open both. A session lasts one hour. To set a new password or block someone who left, see [HANDOVER.md](HANDOVER.md).
+Employees (`ca_associate`) open the Employee side only. CAs (`ca_partner`) and admins open both. A session lasts one hour.
 
 Accounts can be PDF, Excel, Word or scans. Balance sheets and profit and loss statements need a heading with the year end, such as "As at 31st March, 2026". Where two documents disagree, the value waits for a person to choose. Revenue and inventory changes are entered by hand when the accounts show only a total, because the form asks for the split.
 
 Uploads stay quarantined until ClamAV checks them. If ClamAV was installed after the first start, set `CLAMSCAN_PATH` in `server/.env` to the full path of `clamscan`.
 
-**Create Account on the login page** is closed until you set `ALLOW_ACCOUNT_REQUESTS=true` in `server/.env` and restart. Each request then waits for an `admin`, who approves it on the Employee side under **Select company** after confirming who the person is. New accounts are employees. Without an admin account, use `npm --workspace=@mca-autopilot/server run account -- activate staff@example.com`.
+**Accounts.** The administrator also sets new passwords and blocks people under **Accounts**. Either one ends that person's open sessions. Set `ALLOW_ACCOUNT_REQUESTS=false` in `server/.env` and restart to close Create Account. If the only administrator forgets their password, run this on the computer that runs the app, while it is running:
+
+```bash
+npm --workspace=@mca-autopilot/server run account -- reset admin@example.com
+```
 
 **Sample data.** `npm --workspace=@mca-autopilot/frontend run dev:sample` needs no server and accepts any username and password. The browser answers every request from `frontend/src/api/sampleServer.ts` and keeps changes in its own storage. Clear the `mca-sample-v1` entry to start again. Never deploy a build made with `--mode sample`.
 

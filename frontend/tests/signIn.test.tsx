@@ -5,20 +5,28 @@ import { App } from "../src/App.js";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 const PASSWORD = "correct-horse-battery";
-let root: Root, box: HTMLDivElement, role: string, expired: boolean, pending: object[];
+let root: Root, box: HTMLDivElement, role: string, expired: boolean, first: boolean, accounts: any[];
 const server = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const path = String(input).replace("http://localhost:4000/api/v1", "");
   const body = init?.body ? JSON.parse(String(init.body)) : {};
   if (path === "/auth/login") return body.password === PASSWORD
     ? Response.json({ accessToken: "real-token", role }) : Response.json({ error: "Invalid email or password." }, { status: 401 });
-  if (path === "/auth/register") return Response.json({ message: "Request sent for review." }, { status: 202 });
+  if (path === "/auth/setup") return Response.json({ firstAccount: first });
+  if (path === "/auth/register") return first ? Response.json({ active: true, message: "Created." }, { status: 201 })
+    : Response.json({ active: false, message: "Request sent for review." }, { status: 202 });
   if (path === "/health") return Response.json({ status: "ok" });
   if (expired || new Headers(init?.headers).get("Authorization") !== "Bearer real-token") return Response.json({ error: "Invalid or expired authentication token." }, { status: 401 });
-  if (path === "/auth/pending-users") return role === "admin" ? Response.json({ users: pending }) : Response.json({ error: "Administrator access required." }, { status: 403 });
-  if (path === "/auth/pending-users/u-1/approve") {
-    if (body.verifiedFirmMember !== true) return Response.json({ error: "Confirm identity and firm membership first." }, { status: 400 });
-    pending = [];
-    return Response.json({ approved: true });
+  if (path.startsWith("/auth/accounts")) {
+    if (role !== "admin") return Response.json({ error: "Administrator access required." }, { status: 403 });
+    const [, , , id, action] = path.split("/");
+    const found = accounts.find((a) => a.id === id);
+    if (action === "approve") Object.assign(found, { role: body.role, isActive: true, waiting: false });
+    else if (action === "active") Object.assign(found, { isActive: body.isActive, waiting: false });
+    else if (init?.method === "POST" && !id) {
+      if (accounts.some((a) => a.email === body.email)) return Response.json({ error: "That email already has an account or a request." }, { status: 409 });
+      accounts.push({ id: "u-2", ...body, isActive: true, waiting: false });
+    }
+    return Response.json({ accounts });
   }
   return Response.json(path === "/ca-review/queue" ? { queue: [] } : { companies: [] });
 });
@@ -33,7 +41,11 @@ beforeEach(() => {
   server.mockClear();
   role = "ca_associate";
   expired = false;
-  pending = [{ id: "u-1", email: "new@example.test", fullName: "New Person" }];
+  first = false;
+  accounts = [
+    { id: "u-0", email: "asha@example.test", fullName: "Asha Admin", role: "admin", isActive: true, waiting: false },
+    { id: "u-1", email: "new@example.test", fullName: "New Person", role: "ca_partner", isActive: false, waiting: true },
+  ];
   vi.stubGlobal("fetch", server);
   box = document.body.appendChild(document.createElement("div"));
 });
@@ -104,42 +116,84 @@ it("ignores a saved sample session", async () => {
   await until(() => location.pathname === "/ca/login", "login");
 });
 
+async function fillSignUp() {
+  await type("fullName", "Asha Example");
+  await type("username", "asha@example.test");
+  await type("password", PASSWORD);
+  await type("confirmPassword", PASSWORD);
+}
+const sent = (path: string) => server.mock.calls.filter(([url, init]) => String(url).endsWith(path) && init?.method === "POST").map(([, init]) => JSON.parse(String(init!.body)));
+
 it("sends account requests to the server and does not pretend to reset passwords", async () => {
-  await open("/employee/login");
+  await open("/ca/login");
   await click("Forgot Password?");
   await shows("Ask your administrator to reset your password.");
   expect(box.querySelector('[name="email"]')).toBeNull();
   await click("Create Account");
-  await type("fullName", "Asha Example");
-  await type("username", "asha@example.test");
-  await type("password", PASSWORD);
-  await act(async () => {});
-  const confirm = box.querySelector<HTMLInputElement>('[aria-label="Confirm Password"]')!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(confirm, PASSWORD);
-    confirm.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  await fillSignUp();
   await submit();
   await shows("Request sent for review.");
-  const call = server.mock.calls.find(([url]) => String(url).endsWith("/auth/register"))!;
-  expect(JSON.parse(String(call[1]!.body))).toEqual({ email: "asha@example.test", password: PASSWORD, fullName: "Asha Example" });
+  expect(sent("/auth/register")).toEqual([{ email: "asha@example.test", password: PASSWORD, fullName: "Asha Example", role: "ca_partner" }]);
+  expect(location.pathname).toBe("/ca/login");
 });
 
-it("lets an admin, and nobody else, approve an account request after confirming who it is", async () => {
-  const session = (role: string) => sessionStorage.setItem("mca-session", JSON.stringify({ workspace: "employee", name: "a@example.test", role, accessToken: "real-token" }));
-  session("ca_partner");
-  await open("/employee/companies");
-  await shows("Select company and financial year");
-  expect(server.mock.calls.some(([url]) => String(url).includes("pending-users"))).toBe(false);
-  act(() => root.unmount());
+it("opens on Create Account when there is no administrator, and signs the first one in", async () => {
+  first = true; role = "admin";
+  await open("/ca/login");
+  await shows("There is no administrator yet.");
+  await until(() => box.querySelector("h1")?.textContent === "Create Account", "sign-up form");
+  await fillSignUp();
+  await submit();
+  await until(() => location.pathname === "/employee/dashboard", "workspace");
+  await until(() => box.querySelector('button[aria-label^="Accounts"]'), "accounts menu");
+}, 15000);
+
+it("keeps the Accounts page to administrators", async () => {
+  sessionStorage.setItem("mca-session", JSON.stringify({ workspace: "employee", name: "a@example.test", role: "ca_partner", accessToken: "real-token" }));
+  await open("/employee/accounts");
+  await until(() => location.pathname === "/employee/dashboard", "dashboard");
+  expect(box.querySelector('button[aria-label^="Accounts"]')).toBeNull();
+  expect(server.mock.calls.some(([url]) => String(url).includes("/auth/accounts"))).toBe(false);
+});
+
+it("lets an administrator approve, add and block people", async () => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
   role = "admin";
-  session(role);
-  await open("/employee/companies");
-  await shows("new@example.test");
-  const approve = () => [...box.querySelectorAll("button")].find((b) => b.textContent === "Approve account")!;
+  sessionStorage.setItem("mca-session", JSON.stringify({ workspace: "employee", name: "Asha@example.test", role, accessToken: "real-token" }));
+  await open("/employee/accounts");
+  await shows("Waiting for your approval");
+  await until(() => box.querySelector('button[aria-label="Accounts, 1 to review"]'), "badge");
+  const approve = () => [...box.querySelectorAll("button")].find((b) => b.textContent === "Approve")!;
   expect(approve().disabled).toBe(true);
   await act(async () => box.querySelector<HTMLInputElement>('input[name="verified"]')!.click());
-  await click("Approve account");
-  await until(() => !box.textContent?.includes("new@example.test"), "request gone");
+  await click("Approve");
   await shows("New Person can sign in now.");
+  expect(sent("/approve")).toEqual([{ role: "ca_partner", verifiedFirmMember: true }]);
+  expect(box.textContent).not.toContain("Waiting for your approval");
+  expect(box.querySelector('[aria-label="Block Asha Admin"]')).toBeNull();
+
+  const dialogSubmit = () => act(async () => box.querySelector<HTMLButtonElement>('dialog button[type="submit"]')!.click());
+  await click("Add account");
+  await type("newName", "Ravi Staff");
+  await type("newEmail", "new@example.test");
+  await type("newPassword", PASSWORD);
+  await type("repeatPassword", "something-else-123");
+  await dialogSubmit();
+  await shows("The two passwords do not match.");
+  await type("repeatPassword", PASSWORD);
+  await dialogSubmit();
+  await shows("That email already has an account or a request.");
+  await type("newEmail", "ravi@example.test");
+  await dialogSubmit();
+  await shows("Ravi Staff can sign in now.");
+  expect(box.querySelector("dialog")).toBeNull();
+  expect(sent("/auth/accounts").at(-1)).toEqual({ fullName: "Ravi Staff", email: "ravi@example.test", role: "ca_associate", password: PASSWORD });
+
+  await click("Block New Person");
+  await shows("Block New Person?");
+  await dialogSubmit();
+  await shows("New Person can no longer sign in.");
+  expect(sent("/active")).toEqual([{ isActive: false }]);
 }, 15000);

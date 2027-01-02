@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { fetchOfficeToken, requestAccount, SAMPLE_TOKEN, SESSION_ENDED } from "./api/client.js";
+import { fetchOfficeToken, needsFirstAccount, requestAccount, SAMPLE_TOKEN, SESSION_ENDED } from "./api/client.js";
 import { CaWorkspace } from "./pages/CaWorkspace.js";
 import { EmployeeWorkspace } from "./pages/EmployeeWorkspace.js";
 import { LoginPage, type CreateAccountPayload, type LoginPayload } from "./pages/LoginPage.js";
@@ -28,11 +28,6 @@ async function officeSession(workspace: Session["workspace"], email: string, pas
   return { accessToken, role };
 }
 
-function requestAccess({ role, fullName, username, password }: CreateAccountPayload) {
-  if (role === "ca") throw new Error("Your administrator sets up CA accounts.");
-  return requestAccount(fullName, username, password);
-}
-
 function pageTitle(path: string) {
   const [, area, page, id] = path.split("/");
   const title = area === "employee" ? EMPLOYEE_SCREENS.find(([slug]) => slug === page)?.[2]
@@ -51,6 +46,7 @@ export function App() {
   const [session, setSession] = useState<Session | null>(savedSession);
   const [requested, setRequested] = useState(window.location.pathname);
   const [ended, setEnded] = useState(false);
+  const [firstAccount, setFirstAccount] = useState(false);
   const signingIn = useRef(0);
   const [light, setLight] = useState(() => {
     try { return localStorage.getItem("mca-theme") !== "dark"; }
@@ -86,6 +82,17 @@ export function App() {
       go(LANDING[workspace], true);
     }, 450);
   }
+  async function createAccount({ role, fullName, username, password }: CreateAccountPayload) {
+    const { active, message } = await requestAccount({ fullName, email: username, password, role: role === "ca" ? "ca_partner" : "ca_associate" });
+    if (!active) return message;
+    await signIn({ role: "employee", username, password });
+  }
+  useEffect(() => {
+    if (session || openToken()) return setFirstAccount(false);
+    let here = true;
+    void needsFirstAccount().then((first) => { if (here) setFirstAccount(first); });
+    return () => { here = false; };
+  }, [session]);
   function signOut() {
     try { sessionStorage.removeItem(SESSION); } catch { /* Nothing was stored. */ }
     const role = session!.workspace;
@@ -114,9 +121,10 @@ export function App() {
             onRoleChange={(role) => go(`/${role}/login`, true)}
             onLogin={signIn}
             usernameLabel={office ? "Work email" : "Username"}
-            onCreateAccount={office ? requestAccess : () => { throw new Error("Accounts are off here. Use any username to look around."); }}
+            firstAccount={firstAccount}
+            onCreateAccount={office ? createAccount : () => { throw new Error("Accounts are off here. Use any username to look around."); }}
             onForgotPassword={office ? () => { throw new Error("Ask your administrator to reset your password."); } : undefined}
-            notice={office ? ended ? "Your session ended. Sign in again." : undefined : pilot ? "Local pilot. Any username and password will open it. Password recovery is a preview: no emails are sent and any 6-digit code works." : "Preview with sample data. Any username and password will open it, so don't use a real password. Password recovery is a preview too: no emails are sent and any 6-digit code works."}/>
+            notice={office ? ended ? "Your session ended. Sign in again." : firstAccount ? "There is no administrator yet. The first account becomes the administrator, who adds or approves everyone else." : undefined : pilot ? "Local pilot. Any username and password will open it. Password recovery is a preview: no emails are sent and any 6-digit code works." : "Preview with sample data. Any username and password will open it, so don't use a real password. Password recovery is a preview too: no emails are sent and any 6-digit code works."}/>
           : session.workspace === "ca" ? <CaWorkspace session={session} {...shared}/>
           : <EmployeeWorkspace session={session} {...shared}/>}
       </motion.div>

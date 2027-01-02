@@ -13,7 +13,8 @@ export type AppScreen =
   | "employee_review"
   | "submit"
   | "coverage"
-  | "facts";
+  | "facts"
+  | "accounts";
 
 export type ExtractionCategory =
   | "Company Information"

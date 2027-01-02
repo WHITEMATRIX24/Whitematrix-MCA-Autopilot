@@ -65,6 +65,7 @@ export function EmployeeReviewPage({
   documents,
   onRefresh,
 }: EmployeeReviewPageProps) {
+  const [revisionTarget, setRevisionTarget] = useState<string | null>(null);
   const [mapping, setMapping] = useState<AocMappingSnapshot | null>(null);
   const [validation, setValidation] = useState<AocValidationReport | null>(null);
   const [approvalStatus, setApprovalStatus] = useState<EmployeeApprovalStatus | null>(null);
@@ -218,6 +219,8 @@ export function EmployeeReviewPage({
   const information = issues.filter((item) => item.severity === "info" && !conditionalQuestions.includes(item));
   const forwarded = approvalStatus?.status === "awaiting_ca_approval";
   const approved = approvalStatus?.status === "ready_for_filing";
+  const approvalKey = JSON.stringify([company?.id, financialYear, approvalStatus?.filingId, approvalStatus?.latestRevision]);
+  const showWorkingValues = !approved || revisionTarget === approvalKey;
   const draftsPending = (mapping?.fields ?? []).some((field) => {
     const draft = drafts[String(field.definition.id)];
     return draft !== undefined && draft !== (field.selectedValue ?? "");
@@ -317,9 +320,9 @@ export function EmployeeReviewPage({
       <div className="heading">
         <div><h1>Review filing</h1><p className="muted">{company.name} · FY {financialYear}</p></div>
         <div className="flex flex-wrap gap-2">
-          {mapping && <a href="#extracted-details" className="quiet">View {preparedCount} prepared values</a>}
+          {showWorkingValues && mapping && <a href="#extracted-details" className="quiet">View {preparedCount} prepared values</a>}
           <button type="button" className="quiet" onClick={() => void loadAll()} disabled={loading}>
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh checks
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> {showWorkingValues ? "Refresh checks" : "Refresh approval"}
           </button>
         </div>
       </div>
@@ -328,6 +331,15 @@ export function EmployeeReviewPage({
         key={`${approvalStatus.latestRevision}:${approvalStatus.filingId}`}
         token={token} companyId={company.id} financialYear={financialYear}
       />}
+      {approved && <section className="ledger space-y-3 p-5">
+        <h2>Approved by the CA</h2>
+        <p className="muted">{showWorkingValues
+          ? "These checks apply to the working values. Saving corrections requires fresh CA approval."
+          : "Your approved snapshot is ready to use."}</p>
+        <button type="button" className="quiet" onClick={() => setRevisionTarget(showWorkingValues ? null : approvalKey)}>
+          {showWorkingValues ? "Hide revision checks" : "Prepare a revision"}
+        </button>
+      </section>}
       {approvalStatus?.status === "returned_for_correction" && <div role="alert" className="note" data-tone="warn">
         <Undo2 size={18} /><p><strong>Returned by the CA.</strong> {approvalStatus.latestReturn?.snapshot?.remarks}</p>
       </div>}
@@ -335,7 +347,7 @@ export function EmployeeReviewPage({
       {notice && <div role="status" className="note" data-tone="ok"><CheckCircle2 size={18}/><p>{notice}</p></div>}
       {loading && <p className="muted" role="status">Checking this filing…</p>}
 
-      {validation && <>
+      {showWorkingValues && validation && <>
         <section className="ledger space-y-4 p-5" aria-labelledby="review-attention">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="review-attention">Needs attention</h2>
@@ -379,7 +391,7 @@ export function EmployeeReviewPage({
         <div className="mt-3 space-y-2">{conditionalQuestions.flatMap(fieldsFor).map(editor)}</div>
       </details>}
 
-      {mapping && <section id="extracted-details" className="ledger space-y-4 p-5 scroll-mt-5" aria-labelledby="review-extracted">
+      {showWorkingValues && mapping && <section id="extracted-details" className="ledger space-y-4 p-5 scroll-mt-5" aria-labelledby="review-extracted">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="review-extracted">Extracted details</h2>
@@ -443,7 +455,7 @@ export function EmployeeReviewPage({
         </div>
       </section>}
 
-      {validation && <details className="ledger p-5 text-sm">
+      {showWorkingValues && validation && <details className="ledger p-5 text-sm">
         <summary className="cursor-pointer font-semibold">Validation details</summary>
         <div className="my-3 space-y-2 muted">
           <p>Checks passed ({validation.checksSummary.passedRuleIds.length})</p>

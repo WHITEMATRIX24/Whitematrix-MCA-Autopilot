@@ -17,7 +17,7 @@ const company = {
   archivedAt: null,
 };
 
-function mockEndpoints(approvalBlocked: boolean, testChoice = false) {
+function mockEndpoints(approvalBlocked: boolean, testChoice = false, approved = false) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
     if (url.includes("/aoc-mapping")) {
@@ -116,9 +116,12 @@ function mockEndpoints(approvalBlocked: boolean, testChoice = false) {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("/approved-filing-snapshot")) {
+      return Response.json({ revision: 2, snapshot: { fields: [] } });
+    }
     if (url.includes("/employee-approval-status")) {
       return new Response(
-        JSON.stringify({ filingId: "f-1", status: "in_review", latestEmployeeApproval: null }),
+        JSON.stringify({ filingId: "f-1", status: approved ? "ready_for_filing" : "in_review", latestEmployeeApproval: null }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
@@ -143,6 +146,28 @@ async function flush() {
 }
 
 describe("Phase 7 — EmployeeReviewPage", () => {
+  it("shows working validation blockers only when preparing a revision of an approved filing", async () => {
+    mockEndpoints(true, false, true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<EmployeeReviewPage token="tok" company={company} financialYear="2025-26" documents={[]} />);
+    });
+    await flush();
+
+    expect(container.textContent).toContain("Approved by the CA");
+    expect(container.textContent).not.toContain("Needs attention");
+    const toggle = Array.from(container.querySelectorAll("button"))
+      .find((button) => button.textContent === "Prepare a revision")!;
+    await act(async () => toggle.click());
+    expect(container.textContent).toContain("Needs attention");
+    expect(container.textContent).toContain("Balance Sheet imbalance");
+    await act(async () => toggle.click());
+    expect(container.textContent).not.toContain("Needs attention");
+    await act(async () => root.unmount());
+  });
+
   it("blocks Submit for CA approval when blocking validation errors exist and shows passed vs not-executed checks", async () => {
     mockEndpoints(true);
     const container = document.createElement("div");
